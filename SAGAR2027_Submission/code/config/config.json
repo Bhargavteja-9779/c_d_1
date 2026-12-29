@@ -1,0 +1,121 @@
+{
+ "data": {
+  "url": "https://data.open-power-system-data.org/time_series/2020-10-06/time_series_60min_singleindex.csv",
+  "sha256": "6a7f2bc571314cbf9c321cc03437691cd4be95c3a6f075e60ff99e8035c704c8"
+ },
+ "series": {
+  "load": {
+   "DE": "DE_load_actual_entsoe_transparency",
+   "FR": "FR_load_actual_entsoe_transparency",
+   "ES": "ES_load_actual_entsoe_transparency",
+   "IT": "IT_load_actual_entsoe_transparency",
+   "GB": "GB_GBN_load_actual_entsoe_transparency",
+   "DK": "DK_load_actual_entsoe_transparency",
+   "PL": "PL_load_actual_entsoe_transparency",
+   "NL": "NL_load_actual_entsoe_transparency"
+  },
+  "wind": {
+   "DE": "DE_wind_generation_actual",
+   "DK": "DK_wind_generation_actual",
+   "ES": "ES_wind_onshore_generation_actual",
+   "FR": "FR_wind_onshore_generation_actual",
+   "GB": "GB_GBN_wind_generation_actual",
+   "SE": "SE_wind_onshore_generation_actual",
+   "PL": "PL_wind_onshore_generation_actual"
+  },
+  "solar": {
+   "DE": "DE_solar_generation_actual",
+   "DK": "DK_solar_generation_actual",
+   "ES": "ES_solar_generation_actual",
+   "FR": "FR_solar_generation_actual",
+   "GB": "GB_GBN_solar_generation_actual",
+   "BE": "BE_solar_generation_actual",
+   "CZ": "CZ_solar_generation_actual",
+   "GR": "GR_solar_generation_actual"
+  }
+ },
+ "horizons": [
+  1,
+  24
+ ],
+ "splits": {
+  "train_start": "2015-01-01",
+  "train_end": "2017-01-01",
+  "init_end": "2018-01-01",
+  "tune_end": "2019-01-01",
+  "test_end": "2020-01-01",
+  "shift_end": "2020-10-01"
+ },
+ "alpha": 0.1,
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "lgbm": {
+  "n_estimators": 300,
+  "learning_rate": 0.03,
+  "num_leaves": 31,
+  "min_child_samples": 50,
+  "subsample": 0.8,
+  "subsample_freq": 1,
+  "colsample_bytree": 0.8
+ },
+ "grids": {
+  "eta": [
+   0.005,
+   0.01,
+   0.02,
+   0.05,
+   0.1,
+   0.2,
+   0.4,
+   0.8
+  ],
+  "rw_window": [
+   72,
+   168,
+   336,
+   720,
+   1440,
+   2160,
+   4320
+  ],
+  "wcp_halflife": [
+   36,
+   72,
+   168,
+   336,
+   720,
+   1440,
+   2160
+  ],
+  "aci_gamma": [
+   0.0005,
+   0.001,
+   0.002,
+   0.005,
+   0.01,
+   0.02,
+   0.05,
+   0.1
+  ],
+  "ksw_bandwidth": [
+   0.125,
+   0.25,
+   0.5,
+   1.0,
+   2.0,
+   4.0,
+   8.0
+  ]
+ },
+ "fixed": {
+  "window": 2000,
+  "aci_window": 1440,
+  "n_level_sets": 3,
+  "n_vol_sets": 3
+ }
+}
