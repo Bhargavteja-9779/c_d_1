@@ -118,7 +118,7 @@ def architecture(path, state, frame):
         a.set_ylim(0, 1.12)
         a.set_yticks([])
         a.set_xticks([lo, mid, hi], [f"{v:.0f}" if v > 20 else f"{v:.1f}" for v in centres])
-        text(X[1] + 14.0, y0 + 8.0, label, size=5.5)
+        text(X[1] + 12.7, y0 + 8.0, label, size=5.5)
 
     members(51.6, state["centres_level"], state["level"], state["member_level"],
             f"forecast level $z_1$ = {state['level']:.1f} GW")
@@ -136,7 +136,7 @@ def architecture(path, state, frame):
         text(x0 - 1.3, y0 + cell * (k + 0.5), s, size=5.3, color=MUTED)
         text(x0 + cell * (k + 0.5), y0 - 1.5, s, size=5.3, color=MUTED)
     text(x0 + 1.5 * cell, y0 + 3 * cell + 1.7, "9 rules: $\\phi_{r,t}$", size=5.6)
-    text(x0 + 1.5 * cell, y0 - 3.9, "level × error", size=5.3, color=MUTED)
+    text(x0 + 1.5 * cell, y0 - 3.9, "rows $z_1$, cols $z_2$", size=5.3, color=MUTED)
     text(X[1] + WD[1] / 2, 35.4, "sets at the 10th, 50th and 90th percentiles", size=5.4, color=MUTED)
 
     # ---- 3: the eight experts' real margins over the week
@@ -165,7 +165,7 @@ def architecture(path, state, frame):
     a.set_ylim(0, 1.3 * max(state["mixed_weights"]))
     a.text(0.99, 0.96, "weights $w_{r,k}$\nmixed by $\\phi_{r,t}$", transform=a.transAxes, ha="right", va="top",
            fontsize=5.4, color=MUTED)
-    text(X[0] + WD[0] / 2, 7.6, f"exponential weights + fixed share\n→ base margin $\\tilde{{q}}_t$ = "
+    text(X[0] + WD[0] / 2, 7.6, f"exponential weights + uniform mix\n→ base margin $\\tilde{{q}}_t$ = "
                                 f"{state['base_margin']:.2f} GW", size=5.6)
 
     # ---- 5: the real rule-wise corrections
@@ -205,8 +205,8 @@ def architecture(path, state, frame):
     arrow([(X[2] + 18, BOT), (X[2] + 18, low), (X[0] + 18, low)], color=ORANGE, ls="--", head=False)
     for i in (0, 1):
         arrow([(X[i] + 18, low), (X[i] + 18, BOT)], color=ORANGE, ls="--")
-    text(X[1] + 20.7, 1.0, "delayed feedback: $y_t$ arrives $h$ hours later and updates experts, weights and "
-                           "corrections", size=5.6, color=ORANGE)
+    text(X[1] + 20.7, 1.0, "delayed feedback: $y_t$ arrives $h$ hours later and updates stages 3–5",
+         size=5.6, color=ORANGE)
     fig.savefig(path)
     plt.close(fig)
 
