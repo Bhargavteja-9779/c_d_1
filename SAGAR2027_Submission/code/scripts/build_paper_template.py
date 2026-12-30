@@ -209,7 +209,7 @@ def content():
              "Takagi–Sugeno calibrator that learns its step sizes online, plus a fuzzy correction layer; (ii) "
              f"pre-planned tests on {N_EU + N_US} unused series and {N_AU} sites with weather forecasts; and (iii) an analysis of its limits. We claim no new conformal principle.")
     add("figure", "week")
-    add("figurecaption", "**Fig. 1.** Day-ahead 90 % bands, 3–9 April 2023, largest US series (rule fixed before plotting).")
+    add("figurecaption", "**Fig. 1.** Day-ahead 90 % bands, 3–9 April 2023, largest US series of each type (preset rule).")
 
     add("heading1", "The Self-Tuning Calibrator")
     add("heading2", "Nine Fuzzy Rules That Tune Themselves")
@@ -288,10 +288,10 @@ def content():
                f"uses, is the lowest in Table 1. The correction layer adds evenness for {us_cost:.1f} % worse score; the added "
                f"inputs gain {abs(F['inputs'][0]):.1f} %. Together they beat self-tuning by only {abs(n1['median']):.2f} % ("
                f"{abs(F['h1'][0]):.1f} % better hour-ahead, {F['h24'][0]:.1f} % worse day-ahead), and not at all without solar or with ridge. "
-               f"Secondary tests: *full* beat fixed-step, aggregated and betting by "
+               f"Secondary tests: the *full* method beat fixed-step, aggregated and betting by "
                f"{abs(F['full'][0][0]):.1f}, {abs(F['full'][1][0]):.1f} and {abs(F['full'][2][0]):.1f} % "
                f"({abs(F['full1'][0][0]):.1f}, {abs(F['full1'][1][0]):.1f} and {abs(F['full1'][2][0]):.1f} % hour-ahead), at "
-               f"{v3.timing['v3']:.0f} µs (fixed-step {v3.timing['FuzzCal']:.0f}).")
+               f"{v3.timing['v3']:.0f} µs per interval (fixed-step {v3.timing['FuzzCal']:.0f}).")
     names = [("SCP", "Split conformal"), ("ACI", "ACI"), ("QT", "Quantile tracker"),
              ("KernelCP", "Context-kernel"), ("LinQT", "Linear tracker"),
              ("AggQT", "Aggregated tracker"), ("AggLin", "Self-tuned linear"),
@@ -299,7 +299,7 @@ def content():
              ("v3-inputs-only", "Self-tuning + inputs"), ("v3-correction-only", "Self-tuning + layer"),
              (PR, "**Full (both)**")]
     B1, B24 = F["band"][1], F["band"][24]
-    rows = [["Method", "Cov. %", "Score", "Band 1 h, GW", "Band 24 h, GW", "Regime gap", "Hour–month gap",
+    rows = [["Method", "Cov. %", "Score", "1 h, GW", "24 h, GW", "Regime gap", "Hour–month gap",
              "Large-change cov. %"]]
     for m, name in names:
         rows.append([name, pct(U.coverage[m]), f(U.winkler[m], 3), f(B1[m], 1), f(B24[m], 1), pct(U.gap_regime[m], 2),
@@ -313,7 +313,7 @@ def content():
                f"{max(v3.RAMP_GAIN.values()):.0f} points in adaptive calibrators (Fig. 3c: full method). Day-ahead, the "
                f"full method covers large changes less well than self-tuning (Australia, no weather: median {abs(v3.RAMP_VS[0][0]):.1f} "
                "points; in the US, due to its added inputs). "
-               f"Hour-ahead, weather cut scores only {min(gain1):.0f}–{max(gain1):.0f} %; *full* covered {pct(wind1[0])} % of large wind changes without it, {pct(wind1[1])} % with it.")
+               f"Hour-ahead, weather cut scores only {min(gain1):.0f}–{max(gain1):.0f} %; the *full* method covered {pct(wind1[0])} % of large wind changes without it, {pct(wind1[1])} % with it.")
     add("tablecaption", f"**Table 1.** US 2023, {N_US} series × 2 horizons; target 90 %; GW: summed mean widths.")
     add("table", rows, [29, 11, 11, 14, 14, 13, 16, 14])
 
@@ -323,7 +323,7 @@ def content():
                f"netting between areas), the full method's hour-ahead band is {B1[PR]:.0f} GW against {B1['FuzzCal']:.0f} for "
                f"fixed-step, at about 90 % coverage (Table 1); with a ridge forecaster, {R1[PR]:.0f} against {R1['FuzzCal']:.0f}. "
                f"Day-ahead: {B24[PR]:.0f} against {B24['FuzzCal']:.0f}; with ridge, betting is narrower "
-               f"({R24['Betting']:.0f} against {R24[PR]:.0f}). Per series, *full* was a median {abs(F['med_width'][1]):.0f} % narrower "
+               f"({R24['Betting']:.0f} against {R24[PR]:.0f}). Per series, the *full* method was a median {abs(F['med_width'][1]):.0f} % narrower "
                f"than fixed-step hour-ahead (mostly from the added inputs), {abs(F['med_width'][24]):.1f} % day-ahead. The "
                "pre-listed cost (width + $R$ × power outside) favoured *full* over fixed-step, betting and ACI (LightGBM; "
                "$R$ = 5, 10, 20, 50).")
@@ -587,14 +587,27 @@ def build(path):
     doc.save(path)
 
 
+MATH_10PT = """<?xml version="1.0" encoding="UTF-8"?>
+<oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<item oor:path="/org.openoffice.Office.Math/StandardFormat">
+<prop oor:name="BaseSize" oor:op="fuse"><value>10</value></prop></item>
+</oor:items>
+"""
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     docx = os.path.join(OUT, "SAGAR2027_paper.docx")
     build(docx)
     soffice = shutil.which("soffice")
     if soffice:
-        subprocess.run([soffice, "--headless", "--convert-to", "pdf", "--outdir", OUT, docx], check=True,
-                       capture_output=True)
+        with tempfile.TemporaryDirectory() as profile:   # LibreOffice sets equations in 12 pt unless told otherwise
+            os.makedirs(os.path.join(profile, "user"))
+            with open(os.path.join(profile, "user", "registrymodifications.xcu"), "w", encoding="utf-8") as f:
+                f.write(MATH_10PT)
+            subprocess.run([soffice, "-env:UserInstallation=file://" + profile, "--headless", "--convert-to", "pdf",
+                            "--outdir", OUT, docx], check=True, capture_output=True)
     letter = Document()
     for t in ["To the Programme Committee, SAGAR2027", f"We submit the manuscript \"{TITLE}\" for consideration.",
               "The paper studies a fuzzy calibrator that turns any point forecast into prediction intervals and learns "

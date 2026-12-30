@@ -153,8 +153,8 @@ def architecture(path, state, frame):
         x = X[2] + (3.0, 12.6, 26.2)[n]
         ax.plot([x, x + 2.2], [42.7, 42.7], color=colour, lw=1.6)
         text(x + 2.7, 42.7, name, ha="left", size=5.4)
-    text(X[2] + WD[2] / 2, 37.6, "8 step sizes, 0.002–0.4 $\\sigma_0$ (3 shown)\nupper margins (GW); inputs also\n"
-                                 "take last 3-h change and ramp", size=5.3)
+    text(X[2] + WD[2] / 2, 37.6, "8 step sizes, 0.002–0.4 $\\sigma_0$ (3 shown)\nupper margins (GW); full also\n"
+                                 "adds 3-h change and ramp", size=5.3)
 
     # ---- 4: the real mixing weights at the marked hour
     a = inset(X[0] + 3.4, 12.2, 30.8, 10.4)
