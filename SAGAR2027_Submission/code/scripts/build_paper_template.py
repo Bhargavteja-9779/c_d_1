@@ -224,6 +224,8 @@ def content():
                f"cheaper ({v3.timing['FuzzCal']:.0f} against {v3.timing['v3']:.0f} µs per interval). Context-kernel "
                f"prediction and a linear tracker scored {f(U.winkler['KernelCP'], 3)} and {f(U.winkler['LinQT'], 3)}.")
     add("heading2", "Weather, Large Changes and Shift")
+    gain1 = [(1 - v3.day.loc[(k, 1, 1)].winkler / v3.day.loc[(k, 1, 0)].winkler) * 100 for k in ("wind", "solar")]
+    wind1 = [v3.day.loc[("wind", 1, w)].ramp_coverage for w in (0, 1)]
     add("p1a", f"Weather forecasts lowered the day-ahead score at all {N_AU} sites (median "
                f"{abs(v3.wx['winkler']['median']):.1f} %, Fig. 2b), far more than any difference between calibrators. "
                f"With weather, the full method beat betting by {abs(v3.g_bt[0]):.1f} % but did not differ from the "
@@ -232,7 +234,9 @@ def content():
                "calibrator (Fig. 2c: full method). Here the full method is not best: day-ahead, it covers large changes "
                f"less well than self-tuning at {v3.RAMP_VS[0][1]} of {N_AU} sites without weather (median "
                f"{abs(v3.RAMP_VS[0][0]):.1f} points lower) and at {v3.RAMP_VS[1][1]} with weather, which inflates its "
-               "weather gain.")
+               "weather gain. "
+               f"Hour-ahead, weather lowered the mean score by only {min(gain1):.0f}–{max(gain1):.0f} %, and large wind "
+               f"changes were covered just {pct(wind1[0])} % of the time without it and {pct(wind1[1])} % with it.")
     add("tablecaption", f"**Table 1.** US 2023, means over {2 * N_US} tasks; nominal coverage 90 %, gaps in points.")
     add("table", rows, [34, 12, 12, 13, 15, 17, 19])
 
