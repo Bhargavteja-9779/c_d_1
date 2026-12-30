@@ -15,7 +15,7 @@ def architecture(path, state, frame):
     """Six-stage pipeline. Every plot and number inside it is real: the US load series of the example week, with the
     method's recorded state at one hour (results/v3/example_state.json)."""
     plt.rcParams.update(STYLE)
-    fig = plt.figure(figsize=(W / 25.4, 0.9 * H / 25.4))      # drawn on a 66-unit grid, printed 59 mm high
+    fig = plt.figure(figsize=(W / 25.4, 0.875 * H / 25.4))      # drawn on a 66-unit grid, printed 58 mm high
     ax = fig.add_axes((0, 0, 1, 1))
     ax.set_xlim(0, W)
     ax.set_ylim(0, H)
@@ -93,14 +93,14 @@ def architecture(path, state, frame):
     for draw, dx, label in ((pylon, 6.8, "load"), (turbine, 18.3, "wind"), (solar, 29.4, "solar")):
         draw(X[0] + dx, 53.1)
         text(X[0] + dx, 51.6, label, color=MUTED)
-    a = inset(X[0] + 4.3, 40.3, 30.5, 9.0)
+    a = inset(X[0] + 4.3, 41.8, 30.5, 7.8)
     a.plot(hours, week_.y / 1000, color=INK, lw=0.7)
     a.plot(hours, week_.pred / 1000, color=BLUE, lw=0.7, ls=(0, (2.5, 1)))
     a.axvline(hours[now], color=ORANGE, lw=0.6)
     a.set_xlim(0, 7)
     a.set_xticks([0.5, 2.5, 4.5, 6.5], ["Mon", "Wed", "Fri", "Sun"])
     a.set_yticks([70, 90])
-    text(X[0] + WD[0] / 2, 35.8, "PJM load (GW): observed —\nforecast $\\hat{y}_t$ - - - (LightGBM)", size=5.5)
+    text(X[0] + WD[0] / 2, 35.6, "PJM load (GW): observed —\nforecast $\\hat{y}_t$ - - - (LightGBM)", size=5.5)
 
     # ---- 2: real membership functions and the real rule firing strengths
     def members(y0, centres, value, degree, label):
@@ -183,7 +183,7 @@ def architecture(path, state, frame):
     text(X[1] + 30.6, 9.0, f"$q_t$ = {state['margin_up']:.2f} GW", size=6.0, fontweight="bold")
 
     # ---- 6: the real interval over the week
-    a = inset(X[2] + 4.0, 12.3, 30.6, 11.0)
+    a = inset(X[2] + 4.0, 13.3, 30.6, 10.0)
     a.fill_between(hours, week_.v3_lo / 1000, week_.v3_hi / 1000, color=BLUE, alpha=0.3, lw=0)
     a.plot(hours, week_.y / 1000, color=INK, lw=0.7)
     lo, hi = state["interval"]
@@ -191,7 +191,7 @@ def architecture(path, state, frame):
     a.set_xlim(0, 7)
     a.set_xticks([0.5, 2.5, 4.5, 6.5], ["Mon", "Wed", "Fri", "Sun"])
     a.set_yticks([70, 90])
-    text(X[2] + WD[2] / 2, 7.6, f"orange hour: {lo:.1f}–{hi:.1f} GW\nobserved {state['observed']:.1f} GW: covered",
+    text(X[2] + WD[2] / 2, 7.4, f"orange hour: {lo:.1f}–{hi:.1f} GW\nobserved {state['observed']:.1f} GW: covered",
          size=5.6)
 
     # ---- flow and delayed feedback
@@ -214,10 +214,10 @@ def architecture(path, state, frame):
 def results(path, us_changes, site_names, score, large):
     """us_changes: {label: per-series % change}; score and large: (without weather, with weather) per site."""
     plt.rcParams.update(STYLE)
-    fig = plt.figure(figsize=(W / 25.4, 39.5 / 25.4))
-    a = fig.add_axes((0.14, 0.31, 0.30, 0.615))
-    b = fig.add_axes((0.515, 0.31, 0.215, 0.615))
-    c = fig.add_axes((0.765, 0.31, 0.215, 0.615))
+    fig = plt.figure(figsize=(W / 25.4, 35 / 25.4))
+    a = fig.add_axes((0.14, 0.345, 0.30, 0.57))
+    b = fig.add_axes((0.515, 0.345, 0.215, 0.57))
+    c = fig.add_axes((0.765, 0.345, 0.215, 0.57))
     rng = np.random.default_rng(0)
     for i, (label, d) in enumerate(us_changes.items()):
         d = np.asarray(d)
@@ -240,7 +240,10 @@ def results(path, us_changes, site_names, score, large):
         ax.set_ylim(len(y) - 0.5, -0.5)
     c.axvline(90, color=INK, lw=0.7, ls=":")
     c.set_xlim(58, 93)
-    b.set_yticks(y, site_names, fontsize=5.2)
+    groups = [[i for i, n in enumerate(site_names) if n.startswith(p)] for p in ("S", "W")]
+    b.set_yticks([np.mean(g) for g in groups], [f"solar ({len(groups[0])})", f"wind ({len(groups[1])})"], fontsize=5.7)
+    for ax in (b, c):
+        ax.axhline(groups[0][-1] + 0.5, color=MUTED, lw=0.4)
     c.set_yticks(y, [""] * len(y))
     for ax in (a, b, c):
         ax.tick_params(length=0, labelsize=5.7, pad=1.5)
@@ -257,10 +260,10 @@ def results(path, us_changes, site_names, score, large):
 def week(path, frame, year):
     """One week of day-ahead intervals: the full method (blue) against split conformal's fixed margins (dashed)."""
     plt.rcParams.update(STYLE)
-    fig = plt.figure(figsize=(W / 25.4, 34.5 / 25.4))
+    fig = plt.figure(figsize=(W / 25.4, 31 / 25.4))
     names = (("load", "(a) Load, PJM grid"), ("solar", "(b) Solar, California"), ("wind", "(c) Wind, Texas"))
     for i, (kind, title) in enumerate(names):
-        ax = fig.add_axes((0.045 + 0.327 * i, 0.19, 0.29, 0.53))
+        ax = fig.add_axes((0.045 + 0.327 * i, 0.2, 0.29, 0.5))
         d = frame[frame.kind == kind]
         x = np.arange(len(d)) / 24
         band = ax.fill_between(x, d.v3_lo / 1000, d.v3_hi / 1000, color=BLUE, alpha=0.3, lw=0)
