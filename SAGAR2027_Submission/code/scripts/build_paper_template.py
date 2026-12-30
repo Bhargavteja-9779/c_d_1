@@ -279,8 +279,8 @@ def content():
                f"({N_US} US, {N_EU} European, {N_AU} Australian); day-ahead, its edge over fixed-step shrank, and was not significant in Australia. With ridge forecasts, more accurate on US data, the gains over fixed-step and betting were "
                f"{abs(F['ridge_fuzz'][0]):.1f} % (post hoc).")
     add("p", f"Learning the weights matters: in Europe 2019 self-tuning beat plain averaging of the experts by {avg:.1f} % and "
-             f"one preset step in the same rules by {fixed:.1f} %. Per-rule weights did not beat shared ones there, and dropping the rules "
-             f"cost only {abs(v3.al['median_rel_percent']):.2f} % there (not significant) but a significant {abs(v3.al_us[0]):.2f} % in the US.")
+             f"one preset step in the same rules by {fixed:.1f} %. In Europe, per-rule weights did not beat shared ones, and dropping the rules "
+             f"cost only {abs(v3.al['median_rel_percent']):.2f} % (not significant; a significant {abs(v3.al_us[0]):.2f} % in the US).")
 
     add("heading2", "Evening Out the Coverage")
     add("p1a", f"Self-tuning covers less evenly than fixed-step (regime gap, Table 1). The full method narrowed it "
@@ -288,7 +288,7 @@ def content():
                f"uses, is the lowest in Table 1. The correction layer adds evenness for {us_cost:.1f} % worse score; the added "
                f"inputs gain {abs(F['inputs'][0]):.1f} %. Together they beat self-tuning by only {abs(n1['median']):.2f} % ("
                f"{abs(F['h1'][0]):.1f} % better hour-ahead, {F['h24'][0]:.1f} % worse day-ahead), and not at all without solar or with ridge. "
-               f"Secondary tests: full beat fixed-step, aggregated and betting by "
+               f"Secondary tests: *full* beat fixed-step, aggregated and betting by "
                f"{abs(F['full'][0][0]):.1f}, {abs(F['full'][1][0]):.1f} and {abs(F['full'][2][0]):.1f} % "
                f"({abs(F['full1'][0][0]):.1f}, {abs(F['full1'][1][0]):.1f} and {abs(F['full1'][2][0]):.1f} % hour-ahead), at "
                f"{v3.timing['v3']:.0f} µs (fixed-step {v3.timing['FuzzCal']:.0f}).")
@@ -313,7 +313,7 @@ def content():
                f"{max(v3.RAMP_GAIN.values()):.0f} points in adaptive calibrators (Fig. 3c: full method). Day-ahead, the "
                f"full method covers large changes less well than self-tuning (Australia, no weather: median {abs(v3.RAMP_VS[0][0]):.1f} "
                "points; in the US, due to its added inputs). "
-               f"Hour-ahead, weather cut scores only {min(gain1):.0f}–{max(gain1):.0f} %; full covered {pct(wind1[0])} % of large wind changes without it, {pct(wind1[1])} % with it.")
+               f"Hour-ahead, weather cut scores only {min(gain1):.0f}–{max(gain1):.0f} %; *full* covered {pct(wind1[0])} % of large wind changes without it, {pct(wind1[1])} % with it.")
     add("tablecaption", f"**Table 1.** US 2023, {N_US} series × 2 horizons; target 90 %; GW: summed mean widths.")
     add("table", rows, [29, 11, 11, 14, 14, 13, 16, 14])
 
@@ -323,9 +323,9 @@ def content():
                f"netting between areas), the full method's hour-ahead band is {B1[PR]:.0f} GW against {B1['FuzzCal']:.0f} for "
                f"fixed-step, at about 90 % coverage (Table 1); with a ridge forecaster, {R1[PR]:.0f} against {R1['FuzzCal']:.0f}. "
                f"Day-ahead: {B24[PR]:.0f} against {B24['FuzzCal']:.0f}; with ridge, betting is narrower "
-               f"({R24['Betting']:.0f} against {R24[PR]:.0f}). Per series, it was a median {abs(F['med_width'][1]):.0f} % narrower "
+               f"({R24['Betting']:.0f} against {R24[PR]:.0f}). Per series, *full* was a median {abs(F['med_width'][1]):.0f} % narrower "
                f"than fixed-step hour-ahead (mostly from the added inputs), {abs(F['med_width'][24]):.1f} % day-ahead. The "
-               "pre-listed cost (width + $R$ × power outside) favoured it over fixed-step, betting and ACI (LightGBM; "
+               "pre-listed cost (width + $R$ × power outside) favoured *full* over fixed-step, betting and ACI (LightGBM; "
                "$R$ = 5, 10, 20, 50).")
 
     add("figure", "results")
@@ -338,8 +338,8 @@ def content():
                "coverage, and self-tuning where large day-ahead changes matter. In sharp ramps, do not rely on these "
                "bands alone.")
     add("p", "Limitations: US day-ahead solar forecasts are worse than persistence, hour-ahead solar and wind no better; "
-             "US data are revised and have no weather; instant actuals are assumed; Australian records are short and "
-             "ECMWF delay is ignored; series are dependent.")
+             "US data are revised and have no weather; actuals are assumed instant; Australian records are short and "
+             "ECMWF delay is ignored; series are not independent.")
     add("acknowlegments", "**Acknowledgments.** No funding. An AI assistant (Claude, Anthropic) helped design the study, "
                           "write the code and draft the text; the authors are responsible for the content. "
                           "Code, proof and results: https://github.com/Bhargavteja-9779/c_d_1.")
