@@ -4,11 +4,13 @@ import sys
 import unittest
 
 import numpy as np
+import pandas as pd
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 from src.models import adaptive as A2                       # noqa: E402
 from src.models import calibrators as C                     # noqa: E402
+from src.preprocessing.features import active_mask           # noqa: E402
 from test_core import A, H, N, START, toy                   # noqa: E402
 
 
@@ -69,6 +71,26 @@ class TestAdaptive(unittest.TestCase):
             err = (s > q).astype(float)
             lhs = np.abs((mu[START:N - H] * (err[START:N - H] - A)[:, None]).sum(axis=0))
             self.assertTrue((lhs <= bnd).all())
+            # the bound above is loose, so also require what can actually fail: after a transient, the layer
+            # repairs a persistently biased base in every rule
+            biased = np.full(N, -2.0)
+            fixed = A2.corrected_tracker(s, A, START, H, mu, biased, 0.2, bound)
+            half = slice(N // 2, N - H)
+
+            def worst(q, pick):
+                miss = (mu[half] * ((s > q)[half] - A)[:, None]).sum(axis=0) / mu[half].sum(axis=0)
+                return pick(np.abs(miss))
+
+            self.assertLess(worst(fixed, np.max), 0.04)
+            self.assertGreater(worst(biased, np.min), 0.5)
+
+    def test_months_missing_from_training_are_still_scored(self):
+        idx = pd.date_range("2012-04-01", "2014-03-31 23:00", freq="h")
+        y = pd.Series(np.where((idx.hour >= 7) & (idx.hour <= 17), 0.5, 0.0), index=idx)
+        on = active_mask(y, "solar", {"train_start": "2012-04-01", "train_end": "2013-01-01"})
+        for month in (2, 3):
+            self.assertEqual(int(on[(idx.year == 2014) & (idx.month == month)].sum()),
+                             11 * (28 if month == 2 else 31))
 
     def test_first_order_bound(self):
         """Proposition 1 with rule inputs x: membership-weighted miscoverage stays within the bound."""

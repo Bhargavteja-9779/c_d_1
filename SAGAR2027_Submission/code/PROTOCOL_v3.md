@@ -36,3 +36,14 @@ Cost(R) = interval width + R x amount by which the outcome falls outside the int
 20, 50. R = 20 equals the Winkler score at 90 %.
 
 All other comparisons are secondary. Results are reported whatever the outcome.
+
+## Amendment 1 (after the Australian results had been seen; disclosed as a deviation)
+An independent code audit found that solar scoring dropped February and March in test B: the daylight mask is
+built from training climatology and the nine training months never include them. Months absent from training now
+take the nearest months' climatology. No other dataset is affected. Test B was rerun. Before the fix the h = 24
+weather effect was a median -29.4 % in Winkler score and +15.8 points in ramp coverage (13/13 sites each).
+
+## Caveats on N2, noted before the US analysis was run
+The regime gap groups hours with the same two inputs the correction layer uses, so it favours v3 by design.
+The forecast ramp is now a v3 input, so ramp strata are no longer held out either. The gap over hour of day and
+month, which no v3 component uses, is reported alongside N2.

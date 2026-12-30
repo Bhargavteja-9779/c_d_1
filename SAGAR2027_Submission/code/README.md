@@ -25,6 +25,24 @@ python scripts/build_manuscript_v2.py # also imports scripts/build_manuscript.py
 ```
 Results are in `../results/v2`, figures in `../figures/v2`, the paper in `../manuscript/v2`.
 
+## Third study: change inputs, correction layer, US and Australian tests (v3)
+Rules fixed in advance in `PROTOCOL_v3.md` (read Amendment 1: a scoring bug found after the Australian run).
+```bash
+python experiments/v3_develop.py      # design choices, European data up to 2018 only (about 3 min)
+python experiments/v3_external.py gef # Australian sites with and without weather forecasts (about 1 min)
+python experiments/v3_external.py us  # US balancing authorities (about 17 min)
+python experiments/v3_analysis.py     # primary tests, reserve quantities, figures
+python experiments/v3_ridge.py        # post-hoc: ridge base forecaster on the US series
+python experiments/v3_timing.py
+python scripts/build_manuscript_v3.py # needs results of all three studies
+```
+Data for this study (not redistributed; see each provider's terms):
+- EIA-930: the twelve files `EIA930_BALANCE_<year>_<Jan_Jun|Jul_Dec>.csv` for 2019-2024 from
+  `https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/`, placed in `code/data/eia930/` or `$EIA_DIR`.
+  EIA revises these files, so later downloads can differ slightly.
+- GEFCom2014: `GEFCom2014.zip` as `code/data/GEFCom2014.zip` or `$GEFCOM_ZIP`
+  (SHA-256 `d68d957270edd93b26a37d0f9b5e901f942abdf34c75eacbe14e417beb16e154`).
+
 ## Data
 Open Power System Data, *Time series*, version 2020-10-06, hourly file (about 124 MiB). It is downloaded on first
 use to `code/data/opsd_60min.csv` and checked against the SHA-256 in `config/config.json`. To reuse a local

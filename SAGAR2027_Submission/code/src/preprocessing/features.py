@@ -33,5 +33,11 @@ def active_mask(y, kind, splits):
         return np.ones(len(y), dtype=bool)
     tr = y[splits["train_start"]:splits["train_end"]].iloc[:-1]
     clim = tr.groupby([tr.index.month, tr.index.hour]).mean()
+    table = clim.unstack(0).reindex(columns=range(1, 13))
+    seen = [m for m in table.columns if table[m].notna().any()]
+    for m in set(table.columns) - set(seen):          # months absent from training: use the nearest months
+        dist = {k: min(abs(k - m), 12 - abs(k - m)) for k in seen}
+        table[m] = table[[k for k in seen if dist[k] == min(dist.values())]].mean(axis=1)
+    clim = table.unstack()                            # indexed by (month, hour)
     keys = pd.MultiIndex.from_arrays([y.index.month, y.index.hour])
     return (clim.reindex(keys).to_numpy() > 0.01)
