@@ -50,8 +50,6 @@ REFS = {
                  "vol. 235, pp. 40886–40907 (2024)",
     "guan": "Guan, L.: Localized conformal prediction: a generalized inference framework for conformal prediction. "
             "Biometrika **110**(1), 33–50 (2023)",
-    "hong": "Hong, T., Fan, S.: Probabilistic electric load forecasting: a tutorial review. Int. J. Forecast. **32**(3), "
-            "914–938 (2016)",
     "gneiting": "Gneiting, T., Raftery, A.E.: Strictly proper scoring rules, prediction, and estimation. J. Am. Stat. "
                 "Assoc. **102**(477), 359–378 (2007)",
     "aci": "Gibbs, I., Candès, E.J.: Adaptive conformal inference under distribution shift. In: Advances in Neural "
@@ -154,7 +152,7 @@ def content():
 
     add("heading1", "Introduction")
     add("p1a", "A grid operator needs a load, wind or solar forecast and also a measure of how wrong it may be, and "
-               "power-system planning increasingly relies on such probabilistic forecasts {hong,gefcom}. A 90 % "
+               "power-system planning increasingly relies on such probabilistic forecasts {gefcom}. A 90 % "
                "prediction interval should contain the outcome nine times in ten and be narrow; the interval (Winkler) "
                "score measures both, as width plus 20 times the distance by which the outcome falls outside {gneiting}. "
                "A *calibrator* is a light layer on any point forecaster that sets this interval. Adaptive conformal "
@@ -197,12 +195,12 @@ def content():
     add("p1a", "Here $M$ is twice the largest absolute initialisation residual, $e_i$ marks a miss of the *final* offset "
                f"$q_i$, $c_r$ starts at zero and $\\eta_c = {v3.SEL['eta_c']:g} \\sigma_0$. The interval is "
                "$[\\hat y_t - q_t^{lo}, \\hat y_t + q_t^{up}]$, with crossed bounds set to their midpoint and bounds "
-               "floored at zero. The layer keeps a delayed-feedback analogue of known group-conditional coverage "
-               "guarantees {gcaci} (proof in the repository); it is asymptotic and certifies no numerical "
-               "coverage at our sample sizes.")
+               "floored at zero. A known group-conditional coverage guarantee {gcaci} extends to this delayed setting (proof "
+               "in the repository); it is asymptotic only.")
     add("figure", "architecture")
-    add("figurecaption", "**Fig. 2.** Architecture (inner plots schematic). Stage 4 and two change-rate inputs turn the "
-                         "*self-tuning* calibrator into the *full* method.")
+    add("figurecaption", "**Fig. 2.** The full method, with the values it computed for the PJM load series on 5 April 2023, 18:00 "
+                         "UTC. Stages 2–4 form the *self-tuning* calibrator; stage 5 and two change-rate inputs give "
+                         "the *full* method.")
 
     add("heading1", "Experimental Design")
     add("p1a", f"Europe: national hourly series from Open Power System Data {{opsd}}; self-tuning was designed on "
@@ -266,7 +264,7 @@ def content():
     for m, name in names:
         rows.append([name, pct(U.coverage[m]), f(U.width[m], 3), f(U.winkler[m], 3), pct(U.gap_regime[m], 2),
                      pct(U.gap_hm[m], 2), pct(U.ramp_coverage[m])])
-    add("heading2", "Weather, Large Changes and Shift")
+    add("heading2", "Weather and Large Changes")
     gain1 = [(1 - v3.day.loc[(k, 1, 1)].winkler / v3.day.loc[(k, 1, 0)].winkler) * 100 for k in ("wind", "solar")]
     wind1 = [v3.day.loc[("wind", 1, w)].ramp_coverage for w in (0, 1)]
     add("p1a", f"Weather forecasts lowered the day-ahead score at all {N_AU} sites (median "
@@ -280,29 +278,25 @@ def content():
                f"{abs(v3.RAMP_VS[0][0]):.1f} points) and at {v3.RAMP_VS[1][1]} with weather, which inflates its weather "
                f"gain. Hour-ahead, weather lowered the mean score by only {min(gain1):.0f}–{max(gain1):.0f} %, and "
                f"large wind changes were covered just {pct(wind1[0])} % of the time without it and {pct(wind1[1])} % "
-               "with it.")
+               f"with it. No calibrator covers more than {pct(ramp_max)} % of the largest US changes in 2023.")
     add("tablecaption", f"**Table 1.** US 2023, means over {2 * N_US} tasks; nominal coverage 90 %, gaps in points.")
     add("table", rows, [34, 12, 12, 13, 15, 17, 19])
 
     add("figure", "results")
     add("figurecaption", "**Fig. 3.** (a) Self-tuning on each US series (bar: median). (b, c) Day-ahead results of the "
                          "full method at solar (S) and wind (W) sites in Australia.")
-    add("p1a", f"With US forecast errors doubled from July 2023, the full method scores worse than self-tuning "
-               f"({f(v3.UD.winkler[PR], 3)} against {f(v3.UD.winkler[ST], 3)}). No calibrator covers more than "
-               f"{pct(ramp_max)} % of the largest US changes in 2023.")
-
     add("heading1", "Discussion and Conclusion")
     add("p1a", "For day-ahead use, weather information comes first. On top of a given forecaster, self-tuning needs no "
                "hand-picked step size and scored lower than the fixed-step, aggregated and betting calibrators on unseen "
                f"US and European series, at about {v3.timing['TSK-agg']:.0f} µs per interval. Use the full method "
-               "hour-ahead or where even coverage matters, not where large day-ahead changes matter. Large changes stay "
+               "hour-ahead or where even coverage matters, not where large day-ahead changes matter or errors may suddenly "
+               f"grow (with US errors doubled it scored {f(v3.UD.winkler[PR], 2)} against {f(v3.UD.winkler[ST], 2)}). Large changes stay "
                "under-covered, so these intervals should not be the only safeguard during ramps.")
     add("p", "Limitations: the coverage property is known and asymptotic; the US test has weak solar forecasts, no "
              "weather data and retrospectively revised values; Australian records are short and ECMWF dissemination "
              "delay is ignored; two baselines are our adaptations; series within a collection are not independent.")
-    add("acknowlegments", "**Acknowledgments.** No specific funding. An AI assistant (Claude, Anthropic) helped design the "
-                          "study, write the code and draft the manuscript; the authors take responsibility "
-                          "for the content. "
+    add("acknowlegments", "**Acknowledgments.** No funding. An AI assistant (Claude, Anthropic) helped design the study, "
+                          "write the code and draft the text; the authors are responsible for the content. "
                           "Code, proof and results: https://github.com/Bhargavteja-9779/c_d_1.")
     add("acknowlegments", "**Disclosure of Interests.** The authors have no competing interests to declare that are "
                           "relevant to the content of this article.")
@@ -413,7 +407,7 @@ def add_table(doc, rows, widths):
             p = c.paragraphs[0]
             pf = p.paragraph_format
             pf.first_line_indent = 0
-            pf.line_spacing = Pt(9)
+            pf.line_spacing = Pt(8.6)
             pf.alignment = WD_ALIGN_PARAGRAPH.LEFT if j == 0 else WD_ALIGN_PARAGRAPH.CENTER
             r = p.add_run(text.strip("*"))
             r.font.size = Pt(8 if len(rows[0]) > 5 else 8.5)
@@ -441,7 +435,8 @@ def draw_figures():
     res = os.path.join(ROOT, "results", "v3")
     paper_figures.week(paths["week"], pd.read_csv(os.path.join(res, "example_week.csv")),
                        json.load(open(os.path.join(res, "example_year.json"))))
-    paper_figures.architecture(paths["architecture"])
+    week = pd.read_csv(os.path.join(res, "example_week.csv"))
+    paper_figures.architecture(paths["architecture"], json.load(open(os.path.join(res, "example_state.json"))), week)
     s = v3.us[v3.us.period == "test"].groupby(["method", "series"]).winkler.mean()
     changes = {}
     for m, name in (("FuzzCal", "vs. fixed-step"), ("AggQT", "vs. aggregated"), ("Betting", "vs. betting")):
@@ -488,7 +483,8 @@ def build(path):
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             pf = p.paragraph_format
             pf.keep_with_next, pf.space_before, pf.line_spacing = True, Pt(4), 1.0
-            shape = p.add_run().add_picture(figures[payload], width=Mm(114))
+            pf.first_line_indent = pf.left_indent = 0
+            shape = p.add_run().add_picture(figures[payload], width=Mm(122 if payload == "architecture" else 114))
             shape._inline.docPr.set("descr", {"week": "One week of 90 % intervals on three US grids",
                                               "architecture": "Architecture of the calibrator",
                                               "results": "Main results on US and Australian data"}[payload])

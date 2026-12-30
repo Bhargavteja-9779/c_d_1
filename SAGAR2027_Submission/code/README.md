@@ -35,6 +35,7 @@ python experiments/v3_analysis.py     # primary tests, reserve quantities, figur
 python experiments/v3_ridge.py        # post-hoc: ridge base forecaster on the US series
 python experiments/v3_timing.py
 python experiments/v3_example.py      # example week shown in Fig. 1 of the six-page paper
+python experiments/v3_example_state.py # internal values drawn inside Fig. 2 (checked against Fig. 1)
 python scripts/build_manuscript_v3.py # needs results of all three studies
 ```
 Six-page conference version: put the conference's Word template at `code/data/template.docx` (or set
