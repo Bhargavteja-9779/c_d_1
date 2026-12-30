@@ -7,7 +7,7 @@ from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Polygon,
 
 INK, MUTED, BLUE, ORANGE, GRID = "#191919", "#666666", "#2673cc", "#d9661f", "#e3e3e3"
 STYLE = {"font.family": "DejaVu Sans", "mathtext.fontset": "dejavusans", "text.color": INK, "axes.edgecolor": MUTED,
-         "xtick.color": MUTED, "ytick.color": MUTED, "savefig.dpi": 600}
+         "xtick.color": MUTED, "ytick.color": MUTED, "savefig.dpi": 800}
 W, H = 122, 66                                                  # architecture, in millimetres
 
 
@@ -214,10 +214,10 @@ def architecture(path, state, frame):
 def results(path, us_changes, site_names, score, large):
     """us_changes: {label: per-series % change}; score and large: (without weather, with weather) per site."""
     plt.rcParams.update(STYLE)
-    fig = plt.figure(figsize=(W / 25.4, 35 / 25.4))
-    a = fig.add_axes((0.14, 0.345, 0.30, 0.57))
-    b = fig.add_axes((0.515, 0.345, 0.215, 0.57))
-    c = fig.add_axes((0.765, 0.345, 0.215, 0.57))
+    fig = plt.figure(figsize=(W / 25.4, 32 / 25.4))
+    a = fig.add_axes((0.14, 0.375, 0.30, 0.54))
+    b = fig.add_axes((0.515, 0.375, 0.215, 0.54))
+    c = fig.add_axes((0.765, 0.375, 0.215, 0.54))
     rng = np.random.default_rng(0)
     for i, (label, d) in enumerate(us_changes.items()):
         d = np.asarray(d)
@@ -260,7 +260,7 @@ def results(path, us_changes, site_names, score, large):
 def week(path, frame, year):
     """One week of day-ahead intervals: the full method (blue) against split conformal's fixed margins (dashed)."""
     plt.rcParams.update(STYLE)
-    fig = plt.figure(figsize=(W / 25.4, 31 / 25.4))
+    fig = plt.figure(figsize=(W / 25.4, 29.5 / 25.4))
     names = (("load", "(a) Load, PJM grid"), ("solar", "(b) Solar, California"), ("wind", "(c) Wind, Texas"))
     for i, (kind, title) in enumerate(names):
         ax = fig.add_axes((0.045 + 0.327 * i, 0.2, 0.29, 0.5))
