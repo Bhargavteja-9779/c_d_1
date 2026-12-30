@@ -136,7 +136,7 @@ def architecture(path, state, frame):
         text(x0 - 1.3, y0 + cell * (k + 0.5), s, size=5.3, color=MUTED)
         text(x0 + cell * (k + 0.5), y0 - 1.5, s, size=5.3, color=MUTED)
     text(x0 + 1.5 * cell, y0 + 3 * cell + 1.7, "9 rules: $\\phi_{r,t}$", size=5.6)
-    text(x0 + 1.5 * cell, y0 - 3.9, "rows $z_1$, cols $z_2$", size=5.3, color=MUTED)
+    text(x0 + 1.5 * cell, y0 - 3.9, "up: $z_1$, across: $z_2$", size=5.3, color=MUTED)
     text(X[1] + WD[1] / 2, 35.4, "sets at the 10th, 50th and 90th percentiles", size=5.4, color=MUTED)
 
     # ---- 3: the eight experts' real margins over the week
@@ -165,7 +165,7 @@ def architecture(path, state, frame):
     a.set_ylim(0, 1.3 * max(state["mixed_weights"]))
     a.text(0.99, 0.96, "weights $w_{r,k}$\nmixed by $\\phi_{r,t}$", transform=a.transAxes, ha="right", va="top",
            fontsize=5.4, color=MUTED)
-    text(X[0] + WD[0] / 2, 7.6, f"exponential weights + uniform mix\n→ base margin $\\tilde{{q}}_t$ = "
+    text(X[0] + WD[0] / 2, 7.6, f"taller = step size trusted more\n→ base margin $\\tilde{{q}}_t$ = "
                                 f"{state['base_margin']:.2f} GW", size=5.6)
 
     # ---- 5: the real rule-wise corrections
@@ -267,8 +267,8 @@ def week(path, frame, year):
         d = frame[frame.kind == kind]
         x = np.arange(len(d)) / 24
         band = ax.fill_between(x, d.v3_lo / 1000, d.v3_hi / 1000, color=BLUE, alpha=0.3, lw=0)
-        fixed, = ax.plot(x, d.SCP_lo / 1000, color=ORANGE, lw=0.6, ls=(0, (3, 1.2)))
-        ax.plot(x, d.SCP_hi / 1000, color=ORANGE, lw=0.6, ls=(0, (3, 1.2)))
+        fixed, = ax.plot(x, d.SCP_lo / 1000, color=ORANGE, lw=0.8, ls=(0, (3, 1.2)))
+        ax.plot(x, d.SCP_hi / 1000, color=ORANGE, lw=0.8, ls=(0, (3, 1.2)))
         obs, = ax.plot(x, d.y / 1000, color=INK, lw=0.8)
         ax.set_xlim(0, 7)
         ax.set_xticks(np.arange(7) + 0.5, ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"])
@@ -282,8 +282,8 @@ def week(path, frame, year):
         ax.set_title(title, fontsize=6.6, pad=18)
         ours, base = (round(year[kind][m]["coverage"] * 100) for m in ("v3", "SCP"))
         gain = (year[kind]["v3"]["winkler"] / year[kind]["SCP"]["winkler"] - 1) * 100
-        ax.text(0.5, 1.02, f"2023 coverage {ours} % (fixed: {base} %)\nscore {abs(gain):.0f} % lower than fixed", transform=ax.transAxes,
-                ha="center", va="bottom", fontsize=5.5, color=MUTED, linespacing=1.25)
+        ax.text(0.5, 1.02, f"2023 coverage {ours} % (fixed {base} %)\nscore {abs(gain):.0f} % lower than fixed", transform=ax.transAxes,
+                ha="center", va="bottom", fontsize=5.8, color=INK, linespacing=1.25)
         if i == 0:
             ax.text(-0.02, 1.02, "GW", transform=ax.transAxes, fontsize=5.5, color=MUTED, ha="right", va="bottom")
     fig.legend([obs, band, fixed], ["observed", "90 % interval, full method", "90 % interval, fixed margins (split conformal)"],
