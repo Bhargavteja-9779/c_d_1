@@ -13,6 +13,12 @@ MAIN = ["QR", "SCP", "RollingCP", "WeightedCP", "KernelCP", "ACI", "PID", "QT", 
         "LinQT", "CrispQT", "FuzzCal"]
 ABL = ["QT", "LinQT", "Fz-level-only", "Fz-vol-only", "CrispQT", "FuzzCal", "Fz-gaussian", "Fz-2x2", "Fz-5x5",
        "Fz-symmetric", "Fz-normalised"]
+LABEL = {"QR": "Quantile regr.", "SCP": "Split CP", "RollingCP": "Rolling CP", "WeightedCP": "Weighted CP",
+         "KernelCP": "Kernel CP", "ACI": "ACI", "PID": "PI control", "QT": "Tracker", "NormQT": "Normalised",
+         "CQR-QT": "CQR + tracker", "LinQT": "Linear", "CrispQT": "Crisp regimes", "FuzzCal": "FuzzCal",
+         "Fz-level-only": "Level only", "Fz-vol-only": "Error size only", "Fz-gaussian": "Gaussian sets",
+         "Fz-2x2": "Fuzzy 2x2", "Fz-5x5": "Fuzzy 5x5", "Fz-symmetric": "Symmetric",
+         "Fz-normalised": "Normalised scores"}
 BLUE, ORANGE, GREY = "#1f5fa8", "#d9661f", "#9a9a9a"
 plt.rcParams.update({"font.size": 8.5, "font.family": "DejaVu Sans", "axes.spines.top": False,
                      "axes.spines.right": False, "savefig.dpi": 300, "savefig.bbox": "tight"})
@@ -45,8 +51,8 @@ def architecture(figdir):
     box(1, 30, 22, 11, "History up to t - h\n(load, wind or solar)", blue)
     box(30, 30, 22, 11, "Base forecaster f\n(any point model)", blue)
     box(30, 6, 22, 13, "Regime inputs\nz1: forecast level\nz2: recent error size", orange)
-    box(59, 6, 23, 13, "Fuzzy rule layer\n3 x 3 triangular sets\nfiring strengths mu(z)", orange)
-    box(59, 30, 23, 11, "TS rule consequents\nq_up = theta_up . mu\nq_lo = theta_lo . mu", orange)
+    box(59, 6, 23, 13, "Fuzzy rule layer\n3 x 3 triangular sets\nfiring strengths phi(z)", orange)
+    box(59, 30, 23, 11, "TS rule consequents\nq_up = theta_up . phi\nq_lo = theta_lo . phi", orange)
     box(89, 30, 21, 11, "Interval\n[f - q_lo, f + q_up]", green)
     box(89, 6, 21, 13, "Observation at t\nmiss indicators\nupdate theta", green)
     arrow((24, 35.5), (29, 35.5))
@@ -102,7 +108,7 @@ def run(out, figdir, tabdir, cfg):
     fig, axes = plt.subplots(1, 3, figsize=(6.6, 2.7), sharey=True)
     for ax, kind in zip(axes, ["load", "wind", "solar"]):
         v = w[w.kind == kind].groupby("method").rel.mean().reindex(order)
-        ax.barh(order, v - 1, left=0, color=[ORANGE if m == "FuzzCal" else BLUE for m in order])
+        ax.barh([LABEL[m] for m in order], v - 1, left=0, color=[ORANGE if m == "FuzzCal" else BLUE for m in order])
         ax.axvline(0, color="k", lw=0.8)
         ax.set_title(kind)
         ax.set_xlabel("Winkler / split CP - 1")
@@ -115,7 +121,7 @@ def run(out, figdir, tabdir, cfg):
     ax.scatter(m.gap_heldout * 100, m.coverage * 100,
                c=[ORANGE if i == "FuzzCal" else BLUE for i in m.index], s=28)
     for name, row in m.iterrows():
-        ax.annotate(name, (row.gap_heldout * 100, row.coverage * 100), fontsize=7,
+        ax.annotate(LABEL[name], (row.gap_heldout * 100, row.coverage * 100), fontsize=7,
                     xytext=(3, 2), textcoords="offset points")
     ax.axhline(90, color=GREY, ls="--", lw=0.8)
     ax.set_xlabel("Held-out conditional coverage gap (percentage points)")
@@ -140,7 +146,7 @@ def run(out, figdir, tabdir, cfg):
     ax = axes[1]
     for name, color in [("SCP", GREY), ("ACI", "#2e8b57"), ("QT", BLUE), ("FuzzCal", ORANGE)]:
         cov = pd.Series(((y >= z[f"lo_{name}"]) & (y <= z[f"hi_{name}"])).astype(float), index=t)
-        ax.plot(cov.rolling(720).mean() * 100, label=name, color=color, lw=0.9)
+        ax.plot(cov.rolling(720).mean() * 100, label=LABEL[name], color=color, lw=0.9)
     ax.axhline(90, color="k", ls="--", lw=0.7)
     ax.axvline(pd.Timestamp("2020-01-01"), color="k", lw=0.7, ls=":")
     ax.set_ylabel("30-day coverage (%)")
@@ -153,7 +159,7 @@ def run(out, figdir, tabdir, cfg):
     fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.6), sharey=True)
     for ax, c, lab, k in [(axes[0], "winkler", "Winkler score (lower is better)", 1),
                           (axes[1], "gap_heldout", "Held-out coverage gap (pp)", 100)]:
-        ax.barh(ABL, a[c] * k, color=[ORANGE if i == "FuzzCal" else BLUE for i in ABL])
+        ax.barh([LABEL[m] for m in ABL], a[c] * k, color=[ORANGE if i == "FuzzCal" else BLUE for i in ABL])
         ax.set_xlabel(lab)
     axes[0].invert_yaxis()
     save(fig, figdir, "fig5_ablation")
@@ -165,10 +171,10 @@ def run(out, figdir, tabdir, cfg):
                         (axes[2], "error_scale_shift", "Error-scale factor after shift")]:
         g = rb[rb.scenario == sc]
         for name, color in [("SCP", GREY), ("KernelCP", "#7b4fa3"), ("ACI", "#2e8b57"), ("QT", BLUE),
-                            ("FuzzCal", ORANGE)]:
+                            ("LinQT", "#b59a00"), ("FuzzCal", ORANGE)]:
             v = g[g.method == name]
             if len(v):
-                ax.plot(v.level.astype(float), v.coverage * 100, marker="o", ms=3, label=name, color=color)
+                ax.plot(v.level.astype(float), v.coverage * 100, marker="o", ms=3, label=LABEL[name], color=color)
         ax.axhline(90, color="k", ls="--", lw=0.6)
         ax.set_xlabel(lab, fontsize=7.5)
     axes[0].set_ylabel("Coverage (%)")
@@ -185,7 +191,7 @@ def run(out, figdir, tabdir, cfg):
         for i in range(3):
             for j in range(3):
                 ax.text(j, i, f"{mat[i, j]:.3f}", ha="center", va="center", fontsize=7,
-                        color="white" if mat[i, j] > mat.mean() else "black")
+                        color="white" if mat[i, j] > (mat.min() + mat.max()) / 2 else "black")
         ax.set_xticks(range(3), ["small", "medium", "large"])
         ax.set_yticks(range(3), ["low", "medium", "high"])
         ax.set_xlabel("recent error")

@@ -84,7 +84,7 @@ class TestCoverage(unittest.TestCase):
             theta1 = np.full(mu.shape[1], np.sort(s[:START])[int(np.ceil((1 - A) * (START + 1))) - 1])
             err = (s > q).astype(float)
             lhs = np.abs((mu[START:N - H] * (err[START:N - H] - A)[:, None]).sum(axis=0))
-            bound = (np.sqrt(theta1 @ theta1 + T * (2 * step * B + (1 + 2 * H) * step ** 2))
+            bound = (np.sqrt(theta1 @ theta1 + T * (2 * step * B + (2 * H - 1) * step ** 2))
                      + np.linalg.norm(theta1)) / step
             self.assertTrue((lhs <= bound).all())
             np.testing.assert_allclose((mu[START:N - H] * (err[START:N - H] - A)[:, None]).sum(axis=0),

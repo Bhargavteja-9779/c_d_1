@@ -9,7 +9,8 @@ pip install -r requirements.txt          # Python 3.13, CPU only
 python -m unittest discover -s tests -v  # leakage, partition and coverage-bound checks (no data needed)
 python run_all.py --mode quick           # 6 series, 1 seed; output in ../quick_run/
 python run_all.py --mode full            # 23 series x 2 horizons x 5 seeds; about 2 h on 4 cores
-python scripts/build_manuscript.py       # DOCX + PDF from ../results
+python scripts/build_manuscript.py       # DOCX + PDF from ../results (PDF needs LibreOffice with Math)
+python scripts/build_extras.py           # supplementary tables and cover letter
 ```
 
 ## Data

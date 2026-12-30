@@ -21,8 +21,8 @@ from src.training import pipeline as P                                       # n
 G = {}
 
 
-def _init(cfg, raw):
-    G["cfg"], G["raw"] = cfg, raw
+def _init(cfg, raw, cache=None):
+    G["cfg"], G["raw"], G["cache"] = cfg, raw, cache or {}
 
 
 def tasks(cfg):
@@ -55,6 +55,10 @@ def tune_task(task):
     for method, spec in all_specs().items():
         grid = cfg["grids"][spec[1]] if spec[1] else [None]
         for k, param in enumerate(grid):
+            old = G["cache"].get((name, h, method, param))
+            if old is not None:                      # --resume: reuse an identical tuning run
+                rows.append(dict(old, k=k))
+                continue
             lo, hi = P.intervals(d, method, param, cfg, end=d["i_tune"])
             r = score(d, lo, hi, "tune2018")
             rows.append({"series": name, "kind": d["kind"], "h": h, "method": method, "k": k,
@@ -205,7 +209,13 @@ def rule_table(cfg, raw, params):
     return out
 
 
-def run(cfg, outdir, workers=4):
+def load_cache(outdir):
+    t = pd.read_csv(os.path.join(outdir, "tuning_2018.csv"))
+    return {(r["series"], r["h"], r["method"], None if pd.isna(r["param"]) else float(r["param"])): r
+            for r in t.to_dict("records")}
+
+
+def run(cfg, outdir, workers=4, resume=False):
     os.makedirs(outdir, exist_ok=True)
     log = open(os.path.join(outdir, "experiment_logs", "run.log"), "a") if os.path.isdir(
         os.path.join(outdir, "experiment_logs")) else None
@@ -223,7 +233,8 @@ def run(cfg, outdir, workers=4):
     raw = load_series(cfg)
     T = tasks(cfg)
     say(f"data loaded {raw.shape}; {len(T)} tasks; workers={workers}; python {sys.version.split()[0]}")
-    with Pool(workers, initializer=_init, initargs=(cfg, raw)) as pool:
+    cache = load_cache(outdir) if resume else {}
+    with Pool(workers, initializer=_init, initargs=(cfg, raw, cache)) as pool:
         tune = pd.DataFrame([r for rows in pool.map(tune_task, T, chunksize=1) for r in rows])
         tune.to_csv(os.path.join(outdir, "tuning_2018.csv"), index=False)
         params = select_params(tune)

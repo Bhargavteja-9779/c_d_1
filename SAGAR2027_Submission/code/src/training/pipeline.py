@@ -10,7 +10,7 @@ from ..preprocessing.features import active_mask, build_features, normalise
 METHODS = {
     "SCP": ("scp", None), "RollingCP": ("rw", "rw_window"), "WeightedCP": ("wcp", "wcp_halflife"),
     "KernelCP": ("ksw", "ksw_bandwidth"), "ACI": ("aci", "aci_gamma"), "PID": ("pid", "eta"),
-    "QT": ("qt", "eta"), "NormQT": ("nqt", "eta"), "CQR-QT": ("cqr", "eta"),
+    "QT": ("qt", "eta"), "NormQT": ("nqt", "eta_normalised"), "CQR-QT": ("cqr", "eta"),
     "LinQT": ("linear", "eta"), "CrispQT": ("crisp", "eta"), "FuzzCal": ("fuzzy", "eta"),
 }
 ABLATIONS = {
