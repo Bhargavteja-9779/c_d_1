@@ -1,9 +1,11 @@
 """Six-page version of the v3 paper inside the conference template (Springer LNCS style).
 
-The template is not redistributed: put it at code/data/template.docx or set TEMPLATE_DOCX.
+Author details are read from code/data/authors.json (not committed: the repository is public), else placeholders
+are printed. The template is not redistributed: put it at code/data/template.docx or set TEMPLATE_DOCX.
 All reported numbers come from build_manuscript_v3 / v2, which read ../results.
 """
 import copy
+import json
 import os
 import re
 import shutil
@@ -29,6 +31,10 @@ TEMPLATE = os.environ.get("TEMPLATE_DOCX", os.path.join(HERE, "..", "data", "tem
 OUT = os.path.join(ROOT, "manuscript", "v3_template")
 TITLE = ("Self-Tuning Takagi–Sugeno Calibration of Prediction Intervals for Load, Wind and Solar Forecasting")
 RUNNING = "Self-Tuning Fuzzy Calibration of Prediction Intervals"
+AUTHORS_FILE = os.path.join(HERE, "..", "data", "authors.json")
+WHO = (json.load(open(AUTHORS_FILE)) if os.path.exists(AUTHORS_FILE) else
+       {"authors": ["[First Author]", "[Second Author]"], "affiliation": "[Department, Institution, City, Country]",
+        "corresponding_name": "[Corresponding author name]", "corresponding_email": "[corresponding author email]"})
 ST, PR, U, pct, f = v3.ST, v3.PR, v3.U, v3.pct, v3.f
 N_US, N_EU, N_AU = v3.N_US, v3.N_EU, v3.N_AU
 r1, r2, r3, n1, n2 = v3.r1, v3.r2, v3.r3, v3.n1, v3.n2
@@ -88,10 +94,9 @@ def content():
     res_us, res_eu = v3.res_us, v3.res_eu
 
     add("papertitle", TITLE)
-    add("author", "[First Author]^1^ and [Second Author]^2^")
-    add("address", "^1^ [Department, Institution, City, Country]")
-    add("address", "^2^ [Department, Institution, City, Country]")
-    add("address", "[corresponding author email]")
+    add("author", " and ".join(WHO["authors"]))
+    add("address", WHO["affiliation"])
+    add("address", f"Corresponding author: {WHO['corresponding_name']}, {WHO['corresponding_email']}")
     abstract = (
         "Online calibrators turn point forecasts into prediction intervals but usually need a preset step size. We study "
         "a first-order Takagi–Sugeno fuzzy calibrator that learns its step size online, followed by a fuzzy correction "
@@ -264,12 +269,12 @@ def content():
              "the US test has no weather data and weak solar forecasts, and EIA revised its adjusted values after the "
              "fact; Australian records are short and ECMWF dissemination delay is ignored; two baselines are our "
              "adaptations; series within a collection are not independent.")
-    add("acknowlegments", "**Acknowledgments.** [Funding statement to be completed.] An AI assistant (Claude, "
+    add("acknowlegments", "**Acknowledgments.** This research received no specific funding. An AI assistant (Claude, "
                           "Anthropic) was used to help design the study, write and run the code, and draft the "
-                          "manuscript. [Authors to confirm: we verified the content and take responsibility for it.] "
+                          "manuscript; the authors reviewed the content and take responsibility for it. "
                           "Code, protocols and results: https://github.com/Bhargavteja-9779/c_d_1.")
-    add("acknowlegments", "**Disclosure of Interests.** [Authors to confirm: The authors have no competing interests "
-                          "to declare that are relevant to the content of this article.]")
+    add("acknowlegments", "**Disclosure of Interests.** The authors have no competing interests to declare that are "
+                          "relevant to the content of this article.")
     return B
 
 
@@ -412,9 +417,9 @@ def build(path):
         if rel.reltype.endswith("/chart"):
             doc.part.drop_rel(rid)
     set_header_text(doc.sections[0], "Contribution Title (shortened if too long)", RUNNING)
-    set_header_text(doc.sections[0], "F. Author and S. Author", "[Author names]")
+    set_header_text(doc.sections[0], "F. Author and S. Author", " and ".join(WHO["authors"]))
     doc.core_properties.title = TITLE
-    doc.core_properties.author = ""
+    doc.core_properties.author = ", ".join(WHO["authors"])
     doc.core_properties.last_modified_by = ""
 
     n_eq, after_table = 0, False
@@ -467,9 +472,11 @@ def main():
               "conditions at some cost in score, and weather forecasts mattered much more than the choice of "
               "calibrator. The paper states these limits openly. The work fits the conference theme of soft computing "
               "applications in smart grids and renewable energy.",
-              "[Authors to confirm before sending:] The work is original, is not under consideration elsewhere, and all "
-              "authors approve the submission. Use of an AI assistant is declared in the manuscript.",
-              "Sincerely,", "[Corresponding author name]", "[Affiliation]", "[Email]"]:
+              "The work is original, is not under consideration elsewhere, and both authors approve the submission. The "
+              "authors received no specific funding and have no competing interests. Use of an AI assistant is declared "
+              "in the manuscript.",
+              "Sincerely,", WHO["corresponding_name"] + " (corresponding author)", WHO["affiliation"],
+              WHO["corresponding_email"], "On behalf of " + " and ".join(WHO["authors"])]:
         letter.add_paragraph(t)
     letter.save(os.path.join(OUT, "cover_letter.docx"))
     print("written", docx)
