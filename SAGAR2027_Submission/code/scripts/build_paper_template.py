@@ -25,10 +25,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import build_manuscript_v2 as v2                                                    # noqa: E402
 import build_manuscript_v3 as v3                                                    # noqa: E402
+import paper_figures                                                                # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 TEMPLATE = os.environ.get("TEMPLATE_DOCX", os.path.join(HERE, "..", "data", "template.docx"))
-OUT = os.path.join(ROOT, "manuscript", "v3_template")
+OUT, FIG = os.path.join(ROOT, "manuscript", "v3_template"), os.path.join(ROOT, "figures", "v3")
 TITLE = ("Self-Tuning Takagi–Sugeno Calibration of Prediction Intervals for Load, Wind and Solar Forecasting")
 RUNNING = "Self-Tuning Fuzzy Calibration of Prediction Intervals"
 AUTHORS_FILE = os.path.join(HERE, "..", "data", "authors.json")
@@ -100,15 +101,14 @@ def content():
     abstract = (
         "Online calibrators turn point forecasts into prediction intervals but usually need a preset step size. We study "
         "a first-order Takagi–Sugeno fuzzy calibrator that learns its step size online, followed by a fuzzy correction "
-        f"layer. Success criteria were committed before each test. On {N_US} unseen US load, wind and solar series, "
-        f"self-tuning lowered the interval score by a median {abs(r1['median']):.1f} % against a fixed-step fuzzy "
-        f"calibrator, {abs(r2['median']):.1f} % against an aggregated tracker and {abs(r3['median']):.1f} % against "
-        f"parameter-free betting, confirming a test on {N_EU} European series. Its coverage was, however, less even "
-        f"across operating conditions. The correction layer restored evenness at about {cost:.0f} % cost in score; two "
-        f"added inputs offset this, but the net gain ({abs(n1['median']):.1f} %) vanished with another forecaster. On "
-        f"{N_AU} Australian sites, weather forecasts lowered the day-ahead score by "
-        f"{abs(v3.wx['winkler']['median']):.0f} %, far more than any change of calibrator. Large changes remain poorly "
-        "covered, and the fuzzy partition itself adds little.")
+        f"layer. On {N_US} unseen US load, wind and solar series, self-tuning lowered the interval score by a median "
+        f"{abs(r1['median']):.1f} % against a fixed-step fuzzy calibrator, {abs(r2['median']):.1f} % against an "
+        f"aggregated tracker and {abs(r3['median']):.1f} % against parameter-free betting. Its coverage was less even "
+        f"across operating conditions; the correction layer restored evenness at about {cost:.0f} % cost in score, and "
+        f"the net gain with two added inputs ({abs(n1['median']):.1f} %) vanished with another forecaster. On {N_AU} "
+        f"Australian sites, weather forecasts lowered the day-ahead score by {abs(v3.wx['winkler']['median']):.0f} %, "
+        "far more than any change of calibrator. Large changes remain poorly covered, and the fuzzy partition itself "
+        "adds little.")
     assert len(abstract.split()) <= 250, len(abstract.split())
     add("abstract", "**Abstract.** " + abstract)
     add("keywords", "**Keywords:** Conformal Prediction, Takagi–Sugeno Fuzzy System, Online Learning, Probabilistic "
@@ -117,21 +117,20 @@ def content():
     add("heading1", "Introduction")
     add("p1a", "Reserve and storage decisions depend on how uncertain load, wind and solar forecasts are {hong}. A good "
                "prediction interval covers the outcome with the stated probability and is narrow, which the interval "
-               "(Winkler) score rewards {gneiting}. Online calibrators such as adaptive conformal inference (ACI) {aci} "
-               "and quantile tracking {pid} correct any forecaster after every miss, but their step size is fixed in "
-               "advance and one threshold cannot suit both turbulent and calm conditions.")
-    add("p", "Step sizes can be aggregated online {zaffran,dtaci,herbster} or removed by betting {bharti}; weighted "
-             "conformal methods handle non-exchangeable errors {barber}. Group-weighted pinball-gradient updates "
-             "(GCACI) give coverage over overlapping groups {bastani,gcaci}, and online correction of black-box "
-             "predictions is well studied {equil}. Fuzzy rules {ts} describe operating conditions readably and have "
-             "served as interval models in microgrids {saez}. We add (i) per-rule aggregation of step sizes in a "
+               "(Winkler) score rewards {gneiting}. Calibrators such as adaptive conformal inference (ACI) {aci} "
+               "and quantile tracking {pid} correct a forecaster after every miss, but with a preset step size and one "
+               "threshold for all conditions.")
+    add("p", "Step sizes can be aggregated online {zaffran,dtaci,herbster} or removed by betting {bharti}, and weighted "
+             "methods handle non-exchangeable errors {barber}. Group-weighted updates (GCACI) give coverage over "
+             "overlapping groups {bastani,gcaci}, as does online correction of black-box predictions {equil}. Fuzzy rules "
+             "{ts} describe operating conditions readably {saez}. We add (i) per-rule aggregation of step sizes in a "
              "Takagi–Sugeno calibrator under delayed feedback, with a fuzzy correction layer; (ii) tests with criteria "
-             f"fixed in advance on {N_EU + N_US} unused series and {N_AU} sites with weather forecasts, on three "
-             "continents; and (iii) an account of what does not help. We claim no new conformal principle.")
+             f"fixed in advance on {N_EU + N_US} unused series and {N_AU} sites with weather forecasts; and (iii) an "
+             "account of what does not help. We claim no new conformal principle.")
 
     add("heading1", "Method")
     add("heading2", "Fuzzy Rules and Self-Tuning")
-    add("p1a", "Let $y_t$ be the normalised load or generation at hour $t$, $\\hat y_t$ a forecast issued at $t-h$, and "
+    add("p1a", "Fig. 1 shows the method. Let $y_t$ be the normalised load or generation at hour $t$, $\\hat y_t$ a forecast issued at $t-h$, and "
                "$s_t = y_t - \\hat y_t$; only $s_i$ with $i \\le t-h$ are available. Target miscoverage is 0.1, so each "
                "tail has $a = 0.05$; we describe the upper one (the lower uses $-s_t$). Rules use the forecast level "
                "$z_1 = \\hat y_t$ and the recent error size $z_2$, the mean absolute residual of the last 24 observed "
@@ -159,14 +158,14 @@ def content():
                "every rule $r$ satisfies, whatever produced $\\tilde q$,")
     add("equation", "\\left| \\sum_{i=1}^{T} \\phi_{r,i} (e_i - a) \\right| \\le "
                     "\\frac{\\sqrt{T (2 \\eta_c (B+M) + (2h-1) \\eta_c^2)}}{\\eta_c}")
-    add("p1a", "*Proof.* Let $u_i = s_i - \\text{clip}(\\tilde q_i)$, so $\\left| u_i \\right| \\le B+M$, and a miss "
-               "of $q_i$ is a miss of $u_i$ by the issued correction $p_i$. With $g_i = e_i - a$, expand "
-               "$\\lVert c_{i+1} \\rVert^2 = \\lVert c_i + \\eta_c g_i \\phi_i \\rVert^2$. At most $h-1$ updates "
-               "separate $\\phi_i^\\top c_i$ from $p_i$, and $g_i p_i \\le B+M$, so each step adds at most "
-               "$2 \\eta_c (B+M) + (2h-1) \\eta_c^2$; finally $c_{T+1} = \\eta_c \\sum_i g_i \\phi_i$. □")
-    add("p", "This is the known group-conditional guarantee {bastani,gcaci} with a delay term. It is asymptotic: at our "
-             "sample sizes it certifies no numerical coverage.")
+    add("p1a", "*Proof sketch.* With $g_i = e_i - a$, expand $\\lVert c_i + \\eta_c g_i \\phi_i \\rVert^2$. The "
+               "issued correction $p_i$ and $\\phi_i^\\top c_i$ differ by at most $h-1$ updates, and $g_i p_i \\le B+M$, "
+               "so each step adds at most $2 \\eta_c (B+M) + (2h-1) \\eta_c^2$; use $c_{T+1} = \\eta_c \\sum_i g_i "
+               "\\phi_i$. □ This known guarantee {bastani,gcaci} certifies no numerical coverage at our sample sizes.")
 
+    add("figure", "architecture")
+    add("figurecaption", "**Fig. 1.** Architecture (inner plots schematic). Stage 4 and two extra inputs turn the "
+                         "*self-tuning* calibrator into the *full* method.")
     add("heading1", "Experimental Design")
     add("p1a", f"Europe: hourly national series from Open Power System Data {{opsd}}; self-tuning was designed on "
                f"{v2.N_DEV} series with data up to 2018 and tested on {N_EU} others (2019, and 2020 as a shift period). United States: "
@@ -176,39 +175,34 @@ def content():
                "are 1 h and 24 h; the forecaster is LightGBM {lgbm}, with weather inputs only where stated.")
     add("p", f"The added inputs and $\\eta_c$ were chosen on {v3.SEL['n_series']} European series up to 2018. "
              "Protocols were committed to a public repository before each test (a time stamp, not an independent "
-             "registry); the last study's evaluation scripts were committed with its results. US tests were "
-             "Holm-corrected over five comparisons, and “more even” required a significantly lower coverage gap with a "
-             "median score change of at most +1 %. Two changes followed a protocol: the delay-unstable betting baseline "
-             "was given interleaved copies (and one tuning grid widened), and a code audit found two months of "
-             "Australian solar data unscored; the fix moved the weather effect from −29.4 % to "
-             f"−{abs(v3.wx['winkler']['median']):.1f} %.")
-    add("p", "Baselines are split conformal prediction, a context-kernel variant {barber}, ACI {aci}, quantile {pid} and "
-             "linear {equil} trackers, a self-tuned linear calibrator without rules, fixed-step zero-order fuzzy GCACI "
-             "{gcaci}, and our adaptations of an aggregated tracker {dtaci} and of betting {bharti}, with settings "
-             "carried over from Europe. Europe uses five seeds, the other studies one. The *regime gap* is the deviation "
-             "from 90 % coverage over nine regimes of $(z_1, z_2)$, which favours methods using these inputs; the "
-             "*hour–month gap* uses hours and months, which no method uses. *Large-change coverage* refers to the 10 % "
-             "of hours with the largest changes. Tests are Wilcoxon signed-rank tests over series with Holm correction.")
+             "registry; the last study's evaluation scripts came with its results). US tests were Holm-corrected over "
+             "five comparisons; “more even” required a significantly lower coverage gap at no more than +1 % in median "
+             "score. Two changes followed a protocol: the delay-unstable betting baseline was interleaved (and one "
+             "tuning grid widened), and a code audit found two months of Australian solar data unscored; the fix moved "
+             f"the weather effect from −29.4 % to −{abs(v3.wx['winkler']['median']):.1f} %.")
+    add("p", "Baselines: split conformal prediction, a context-kernel variant {barber}, ACI {aci}, quantile {pid} and "
+             "linear {equil} trackers, a self-tuned linear calibrator without rules, fixed-step fuzzy GCACI {gcaci}, and "
+             "our adaptations of an aggregated tracker {dtaci} and of betting {bharti}, all with settings carried over "
+             "from Europe. Europe uses five seeds, the others one. The *regime gap* is the deviation from 90 % coverage "
+             "over nine regimes of $(z_1, z_2)$, which favours methods using these inputs; the *hour–month gap* uses "
+             "hours and months instead. *Large-change coverage* refers to the 10 % of hours with the largest changes. "
+             "Tests are Wilcoxon signed-rank over series, Holm-corrected.")
 
     add("heading1", "Results")
     add("heading2", "Self-Tuning on Unseen Data")
-    add("p1a", "All pre-specified comparisons favour self-tuning in both regions (Holm $p < 0.001$), as do the later "
-               "periods (Table 1). In Europe it improved on a plain average of the experts and on one fixed step by "
+    later = [abs(v3.later[m]["median"]) for m in ("FuzzCal", "AggQT", "Betting")]
+    eu = [v2.cmp(m) for m in ("FuzzCal", "AggQT", "Betting")]
+    eu20 = [abs(v2.cmp(m, "shift2020")["median_rel_percent"]) for m in ("FuzzCal", "AggQT", "Betting")]
+    add("p1a", "All pre-specified comparisons favour self-tuning (Holm $p < 0.001$; Fig. 2a for the US). Against the "
+               f"fixed-step, aggregated and betting calibrators, the median gains were {later[0]:.1f}, {later[1]:.1f} and "
+               f"{later[2]:.1f} % on US 2024, and {abs(eu[0]['median_rel_percent']):.1f}, "
+               f"{abs(eu[1]['median_rel_percent']):.1f} and {abs(eu[2]['median_rel_percent']):.1f} % on the European "
+               f"series of 2019 (better on {eu[0]['wins']}, {eu[1]['wins']} and {eu[2]['wins']} of {N_EU}; in 2020, {eu20[0]:.1f}, {eu20[1]:.1f} and {eu20[2]:.1f} %). In Europe it "
+               "also improved on a plain average of the experts and on one fixed step by "
                f"{avg:.1f} % and {fixed:.1f} %, so the gain comes from learned aggregation. The fuzzy partition matters "
                "little: a self-tuned linear calibrator was not distinguishable in Europe "
                f"({abs(v3.al['median_rel_percent']):.2f} %), and on US series the fuzzy version was better by only "
                f"{abs(v3.al_us[0]):.2f} %.")
-    rows = [["Self-tuning versus", "US 2023", "US 2024", "Europe 2019", "Europe 2020"]]
-    for m, name in (("FuzzCal", "Fixed-step fuzzy"), ("AggQT", "Aggregated tracker"), ("Betting", "Betting")):
-        us = next(r for r in v3.S["primary_us"] if r["b"] == m and r["a"] == ST)
-        e1, e2 = v2.cmp(m), v2.cmp(m, "shift2020")
-        rows.append([name, f"{us['median']:.2f} ({us['wins']}/{N_US})",
-                     f"{v3.later[m]['median']:.2f} ({v3.later[m]['wins']}/{N_US})",
-                     f"{e1['median_rel_percent']:.2f} ({e1['wins']}/{N_EU})",
-                     f"{e2['median_rel_percent']:.2f} ({e2['wins']}/{N_EU})"])
-    add("tablecaption", "**Table 1.** Median per-series change in interval score, % (series won). Negative favours "
-                        "self-tuning.")
-    add("table", rows, [38, 21, 21, 21, 21])
 
     add("heading2", "Correction Layer and Added Inputs")
     names = [("SCP", "Split conformal"), ("ACI", "ACI"), ("QT", "Quantile tracker"),
@@ -220,7 +214,7 @@ def content():
     for m, name in names:
         rows.append([name, pct(U.coverage[m]), f(U.width[m], 3), f(U.winkler[m], 3), pct(U.gap_regime[m], 2),
                      pct(U.gap_hm[m], 2), pct(U.ramp_coverage[m])])
-    add("p1a", f"Self-tuning has a weakness: its regime gap (Table 2) exceeds that of the fixed-step calibrator. The "
+    add("p1a", f"Self-tuning has a weakness: its regime gap (Table 1) exceeds that of the fixed-step calibrator. The "
                f"full method met the evenness criterion, lowering the gap on {n2['wins']} of {N_US} series. The added "
                f"inputs lower the score, while the layer gives the evenness and costs {cost:.1f} %. Their net gain over "
                f"self-tuning, {abs(n1['median']):.2f} % ($p = {n1['p']:.2f}$), is weak: it holds on only {n1['wins']} "
@@ -229,48 +223,40 @@ def content():
                "better than LightGBM for solar. The fixed-step calibrator is nearly as even as the full method and much "
                f"cheaper ({v3.timing['FuzzCal']:.0f} against {v3.timing['v3']:.0f} µs per interval). Context-kernel "
                f"prediction and a linear tracker scored {f(U.winkler['KernelCP'], 3)} and {f(U.winkler['LinQT'], 3)}.")
-    add("tablecaption", f"**Table 2.** US test, 2023: means over {2 * N_US} series–horizon tasks. Nominal coverage "
-                        "90 %; gaps in percentage points.")
-    add("table", rows, [34, 12, 12, 13, 15, 17, 19])
-
     add("heading2", "Weather, Large Changes and Shift")
-    rows = [["Type, h", "Score without", "Score with", "Large-change cov. without", "Large-change cov. with"]]
-    for kind in ("wind", "solar"):
-        for h in (1, 24):
-            a, b = v3.day.loc[(kind, h, 0)], v3.day.loc[(kind, h, 1)]
-            rows.append([f"{kind.capitalize()}, {h} h", f(a.winkler, 3), f(b.winkler, 3), pct(a.ramp_coverage),
-                         pct(b.ramp_coverage)])
     add("p1a", f"Weather forecasts lowered the day-ahead score at all {N_AU} sites (median "
-               f"{abs(v3.wx['winkler']['median']):.1f} %, Table 3), far more than any difference between calibrators. "
+               f"{abs(v3.wx['winkler']['median']):.1f} %, Fig. 2b), far more than any difference between calibrators. "
                f"With weather, the full method beat betting by {abs(v3.g_bt[0]):.1f} % but did not differ from the "
                "fixed-step or self-tuning calibrators. Large-change coverage rose by "
                f"{min(v3.RAMP_GAIN.values()):.0f} to {max(v3.RAMP_GAIN.values()):.0f} points, depending on the online "
-               "calibrator. Here the full method is not the best choice: day-ahead, it covers large changes less well "
-               f"than self-tuning at {v3.RAMP_VS[0][1]} of {N_AU} sites without weather (median "
+               "calibrator (Fig. 2c: full method). Here the full method is not best: day-ahead, it covers large changes "
+               f"less well than self-tuning at {v3.RAMP_VS[0][1]} of {N_AU} sites without weather (median "
                f"{abs(v3.RAMP_VS[0][0]):.1f} points lower) and at {v3.RAMP_VS[1][1]} with weather, which inflates its "
                "weather gain.")
-    add("tablecaption", "**Table 3.** Australian sites, full method without and with weather forecasts.")
-    add("table", rows, [26, 22, 22, 26, 26])
-    add("p1a", f"In the US in 2024 the full method covers {pct(v3.UL.coverage[PR])} % and split conformal prediction "
-               f"{pct(v3.UL.coverage['SCP'])} %. With forecast errors doubled from July 2023, it scores worse than "
-               f"self-tuning ({f(v3.UD.winkler[PR], 3)} against {f(v3.UD.winkler[ST], 3)}). No calibrator covers more "
-               f"than {pct(ramp_max)} % of the largest US changes. Counting interval width plus $R$ times the mean "
-               "shortfall as a reserve-equivalent quantity (not a cost), at $R = 20$, the interval score, the full "
-               f"method needs {v3.save_pct(res_us, 20, 'ACI', PR):.0f} % less than ACI and "
+    add("tablecaption", f"**Table 1.** US 2023, means over {2 * N_US} tasks; nominal coverage 90 %, gaps in points.")
+    add("table", rows, [34, 12, 12, 13, 15, 17, 19])
+
+    add("figure", "results")
+    add("figurecaption", "**Fig. 2.** (a) Self-tuning on each US series (bar: median). (b, c) Full method at solar "
+                         "(S) and wind (W) sites in Australia.")
+    add("p1a", f"With US forecast errors doubled from July 2023, the full method scores worse than self-tuning "
+               f"({f(v3.UD.winkler[PR], 3)} against {f(v3.UD.winkler[ST], 3)}), and no calibrator covers more than "
+               f"{pct(ramp_max)} % of the largest US changes. Counting width plus $R$ times the mean shortfall as a "
+               f"reserve-equivalent quantity (not a cost), at $R = 20$ the full method needs "
+               f"{v3.save_pct(res_us, 20, 'ACI', PR):.0f} % less than ACI and "
                f"{v3.save_pct(res_us, 20, ST, PR):.1f} % less than self-tuning; without correction it needs less still, "
                "and at $R = 50$ self-tuning is slightly cheaper than the full method.")
 
     add("heading1", "Discussion and Conclusion")
-    add("p1a", "Weather information should come first. Self-tuning removes the step-size choice and improved the "
-               "interval score on unseen data. Add the correction layer where even coverage matters more than average "
-               "score; where large day-ahead changes matter, use self-tuning alone. A self-tuned linear calibrator is a "
-               "simpler alternative.")
+    add("p1a", "Weather information should come first. Self-tuning removes the step-size choice; add the correction "
+               "layer where even coverage matters more than score, but not where large day-ahead changes matter. "
+               "A self-tuned linear calibrator is a simpler alternative.")
     add("p", "Limitations: the coverage property is known and asymptotic; the correction stage gains little in score; "
-             "the US test has no weather data and weak solar forecasts, and EIA revised its adjusted values after the "
-             "fact; Australian records are short and ECMWF dissemination delay is ignored; two baselines are our "
-             "adaptations; series within a collection are not independent.")
+             "the US test has weak solar forecasts, no weather data and retrospectively revised values; Australian "
+             "records are short and ECMWF dissemination delay is ignored; two baselines are our adaptations; series within "
+             "a collection are not independent.")
     add("acknowlegments", "**Acknowledgments.** This research received no specific funding. An AI assistant (Claude, "
-                          "Anthropic) was used to help design the study, write and run the code, and draft the "
+                          "Anthropic) helped design the study, write and run the code, and draft the "
                           "manuscript; the authors reviewed the content and take responsibility for it. "
                           "Code, protocols and results: https://github.com/Bhargavteja-9779/c_d_1.")
     add("acknowlegments", "**Disclosure of Interests.** The authors have no competing interests to declare that are "
@@ -296,7 +282,7 @@ def number_citations(blocks):
         parts = re.split(r"(\$[^$]*\$)", text)                  # never touch mathematics
         return "".join(p if p.startswith("$") else pat.sub(visit, p) for p in parts)
 
-    done = [(k, p if k in ("equation", "table") else sub(p)) for k, p in blocks]
+    done = [(k, p if k in ("equation", "table", "figure") else sub(p)) for k, p in blocks]
     assert len(order) == len(REFS), sorted(set(REFS) - set(order))
     done.append(("refhead", "References"))
     done += [("referenceitem", REFS[k]) for k in order]
@@ -382,6 +368,7 @@ def add_table(doc, rows, widths):
             p = c.paragraphs[0]
             pf = p.paragraph_format
             pf.first_line_indent = 0
+            pf.line_spacing = Pt(9.5)
             pf.alignment = WD_ALIGN_PARAGRAPH.LEFT if j == 0 else WD_ALIGN_PARAGRAPH.CENTER
             r = p.add_run(text.strip("*"))
             r.font.size = Pt(8 if len(rows[0]) > 5 else 8.5)
@@ -403,9 +390,29 @@ def set_header_text(section, old, new):
                 t.text = t.text.replace(old, new)
 
 
+def draw_figures():
+    os.makedirs(FIG, exist_ok=True)
+    paths = {k: os.path.join(FIG, f"paper_{k}.png") for k in ("architecture", "results")}
+    paper_figures.architecture(paths["architecture"])
+    s = v3.us[v3.us.period == "test"].groupby(["method", "series"]).winkler.mean()
+    changes = {}
+    for m, name in (("FuzzCal", "vs. fixed-step"), ("AggQT", "vs. aggregated"), ("Betting", "vs. betting")):
+        d = (s[ST] / s[m] - 1) * 100
+        changes[f"{name}\n{int((d < 0).sum())} of {len(d)} better"] = d.to_numpy()
+    g = v3.gef[(v3.gef.h == 24) & (v3.gef.method == PR) & (v3.gef.period == "test")]
+    t = g.groupby(["weather", "series"])[["winkler", "ramp_coverage"]].mean()
+    names = sorted(t.loc[0].index, key=lambda x: (x.split("_")[0], int(x.split("_")[1])))
+    short = [("S" if x.startswith("solar") else "W") + x.split("_")[1] for x in names]
+    score = [t.loc[w, "winkler"][names].to_numpy() for w in (0, 1)]
+    large = [t.loc[w, "ramp_coverage"][names].to_numpy() * 100 for w in (0, 1)]
+    paper_figures.results(paths["results"], changes, short, score, large)
+    return paths
+
+
 def build(path):
+    figures = draw_figures()
     blocks = number_citations(content())
-    md = [f"$$ {p} $$" if k == "equation" else p for k, p in blocks if k != "table"]
+    md = [f"$$ {p} $$" if k == "equation" else p for k, p in blocks if k not in ("table", "figure")]
     rendered = iter(render(md))
 
     doc = Document(TEMPLATE)
@@ -427,6 +434,16 @@ def build(path):
         if kind == "table":
             add_table(doc, *payload)
             after_table = True
+            continue
+        if kind == "figure":
+            p = doc.add_paragraph(style="p1a")
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            pf = p.paragraph_format
+            pf.keep_with_next, pf.space_before, pf.line_spacing = True, Pt(4), 1.0
+            shape = p.add_run().add_picture(figures[payload], width=Mm(114))
+            shape._inline.docPr.set("descr", {"architecture": "Architecture of the calibrator",
+                                              "results": "Main results on US and Australian data"}[payload])
+            after_table = False
             continue
         kids = next(rendered)
         style = {"p": "Normal", "refhead": "heading1"}.get(kind, kind)
