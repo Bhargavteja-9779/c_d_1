@@ -36,6 +36,8 @@ python experiments/v3_ridge.py        # post-hoc: ridge base forecaster on the U
 python experiments/v3_timing.py
 python scripts/build_manuscript_v3.py # needs results of all three studies
 ```
+Six-page conference version: put the conference's Word template at `code/data/template.docx` (or set
+`TEMPLATE_DOCX`), then `python scripts/build_paper_template.py`; output in `../manuscript/v3_template`.
 Data for this study (not redistributed; see each provider's terms):
 - EIA-930: the twelve files `EIA930_BALANCE_<year>_<Jan_Jun|Jul_Dec>.csv` for 2019-2024 from
   `https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/`, placed in `code/data/eia930/` or `$EIA_DIR`.
