@@ -44,9 +44,9 @@ def v2_intervals(d, method, cfg, params, end):
             phi, x = inputs(d, True, True)
             q = A2.imbalance_tracker(s, a, start, h, cut(phi), cut(x), params["eta0"], params["kappa"],
                                      params["lam"])
-        elif method == "Betting":
+        elif method in ("Betting", "Betting-pooled"):
             phi, _ = inputs(d, True, False)
-            q = A2.betting_tracker(s, a, start, h, cut(phi))
+            q = A2.betting_tracker(s, a, start, h, cut(phi), interleave=method == "Betting")
         else:
             rules, linear, local = AGG["TSK-agg" if method == "TSK-avg" else method]
             phi, x = inputs(d, rules, linear)
