@@ -15,7 +15,7 @@ def architecture(path, state, frame):
     """Six-stage pipeline. Every plot and number inside it is real: the US load series of the example week, with the
     method's recorded state at one hour (results/v3/example_state.json)."""
     plt.rcParams.update(STYLE)
-    fig = plt.figure(figsize=(W / 25.4, 0.92 * H / 25.4))      # drawn on a 66-unit grid, printed 61 mm high
+    fig = plt.figure(figsize=(W / 25.4, 0.9 * H / 25.4))      # drawn on a 66-unit grid, printed 59 mm high
     ax = fig.add_axes((0, 0, 1, 1))
     ax.set_xlim(0, W)
     ax.set_ylim(0, H)
@@ -29,7 +29,7 @@ def architecture(path, state, frame):
         ax.add_patch(FancyBboxPatch((x + r, y + r), w - 2 * r, h - 2 * r, boxstyle=f"round,pad={r}", fc=fc, ec=ec,
                                     lw=lw, zorder=z))
 
-    def text(x, y, s, size=5.5, **kw):
+    def text(x, y, s, size=5.8, **kw):
         ax.text(x, y, s, fontsize=size, ha=kw.pop("ha", "center"), va=kw.pop("va", "center"), linespacing=1.2, **kw)
 
     def arrow(points, color=INK, ls="-", lw=0.9, head=True):
@@ -42,7 +42,7 @@ def architecture(path, state, frame):
     def inset(x, y, w, h):
         a = fig.add_axes((x / W, y / H, w / W, h / H), zorder=5)
         a.set_facecolor("none")
-        a.tick_params(length=0, labelsize=4.6, pad=0.6)
+        a.tick_params(length=0, labelsize=5.2, pad=0.6)
         for side in ("top", "right", "left"):
             a.spines[side].set_visible(False)
         a.spines["bottom"].set_linewidth(0.5)
@@ -100,7 +100,7 @@ def architecture(path, state, frame):
     a.set_xlim(0, 7)
     a.set_xticks([0.5, 2.5, 4.5, 6.5], ["Mon", "Wed", "Fri", "Sun"])
     a.set_yticks([70, 90])
-    text(X[0] + WD[0] / 2, 35.8, "PJM load (GW): observed —\nforecast $\\hat{y}_t$ - - - (LightGBM)", size=5.0)
+    text(X[0] + WD[0] / 2, 35.8, "PJM load (GW): observed —\nforecast $\\hat{y}_t$ - - - (LightGBM)", size=5.5)
 
     # ---- 2: real membership functions and the real rule firing strengths
     def members(y0, centres, value, degree, label):
@@ -118,7 +118,7 @@ def architecture(path, state, frame):
         a.set_ylim(0, 1.12)
         a.set_yticks([])
         a.set_xticks([lo, mid, hi], [f"{v:.0f}" if v > 20 else f"{v:.1f}" for v in centres])
-        text(X[1] + 13.3, y0 + 8.0, label, size=5.1)
+        text(X[1] + 14.0, y0 + 8.0, label, size=5.5)
 
     members(51.6, state["centres_level"], state["level"], state["member_level"],
             f"forecast level $z_1$ = {state['level']:.1f} GW")
@@ -130,41 +130,43 @@ def architecture(path, state, frame):
             ax.add_patch(Rectangle((x0 + cell * j, y0 + cell * i), cell, cell, fc=plt.cm.Blues(0.06 + 1.5 * phi[i, j]),
                                    ec="white", lw=0.9, zorder=2))
             if phi[i, j] > 0:
-                text(x0 + cell * (j + 0.5), y0 + cell * (i + 0.5), f".{round(phi[i, j] * 100):02d}", size=4.9,
+                text(x0 + cell * (j + 0.5), y0 + cell * (i + 0.5), f".{round(phi[i, j] * 100):02d}", size=5.4,
                      color="white" if phi[i, j] > 0.25 else INK, zorder=3)
     for k, s in enumerate(("L", "M", "H")):
-        text(x0 - 1.3, y0 + cell * (k + 0.5), s, size=4.8, color=MUTED)
-        text(x0 + cell * (k + 0.5), y0 - 1.4, s, size=4.8, color=MUTED)
+        text(x0 - 1.3, y0 + cell * (k + 0.5), s, size=5.3, color=MUTED)
+        text(x0 + cell * (k + 0.5), y0 - 1.5, s, size=5.3, color=MUTED)
     text(x0 + 1.5 * cell, y0 + 3 * cell + 1.7, "9 rules: $\\phi_{r,t}$", size=5.6)
-    text(x0 + 1.5 * cell, y0 - 3.8, "level × error", size=4.8, color=MUTED)
-    text(X[1] + WD[1] / 2, 35.4, "sets at the 10th, 50th and 90th percentiles", size=4.9, color=MUTED)
+    text(x0 + 1.5 * cell, y0 - 3.9, "level × error", size=5.3, color=MUTED)
+    text(X[1] + WD[1] / 2, 35.4, "sets at the 10th, 50th and 90th percentiles", size=5.4, color=MUTED)
 
     # ---- 3: the eight experts' real margins over the week
-    a = inset(X[2] + 4.0, 44.6, 30.6, 14.6)
+    a = inset(X[2] + 4.0, 46.4, 30.6, 13.2)
     shades = [plt.cm.Blues(v) for v in np.linspace(0.32, 1.0, 8)]
-    for k, margin in enumerate(state["expert_margin_week"]):
-        a.plot(hours, margin, color=shades[k], lw=0.55)
+    shown = ((0, "#8fbdee", "slow"), (4, BLUE, "medium"), (7, "#0b2f5c", "fast"))
+    for k, colour, _ in shown:
+        a.plot(hours, state["expert_margin_week"][k], color=colour, lw=0.75)
     a.axvline(hours[now], color=ORANGE, lw=0.6)
     a.set_xlim(0, 7)
     a.set_xticks([0.5, 2.5, 4.5, 6.5], ["Mon", "Wed", "Fri", "Sun"])
     a.locator_params(axis="y", nbins=3)
-    for k in range(8):
-        ax.add_patch(Rectangle((X[2] + 11.0 + 2.1 * k, 40.3), 2.1, 1.5, fc=shades[k], lw=0))
-    text(X[2] + 10.3, 41.05, "slow", ha="right")
-    text(X[2] + 28.5, 41.05, "fast", ha="left")
-    text(X[2] + WD[2] / 2, 36.4, "8 step sizes, 0.002–0.4 $\\sigma_0$; lines: upper\nmargin of each expert (GW)", size=5.0)
+    for n, (_, colour, name) in enumerate(shown):
+        x = X[2] + (3.0, 12.6, 26.2)[n]
+        ax.plot([x, x + 2.2], [42.7, 42.7], color=colour, lw=1.6)
+        text(x + 2.7, 42.7, name, ha="left", size=5.4)
+    text(X[2] + WD[2] / 2, 37.6, "8 step sizes, 0.002–0.4 $\\sigma_0$ (3 shown)\nupper margins (GW); inputs also\n"
+                                 "take last 3-h change and ramp", size=5.3)
 
     # ---- 4: the real mixing weights at the marked hour
     a = inset(X[0] + 3.4, 12.2, 30.8, 10.4)
     a.bar(np.arange(8), state["mixed_weights"], color=shades, width=0.78)
-    a.set_xticks(range(8), [".002", ".005", ".01", ".02", ".05", ".1", ".2", ".4"])
-    a.tick_params(labelsize=4.3)
+    a.set_xticks(range(8), [".002", "", ".01", "", ".05", "", ".2", ""])
+    a.tick_params(labelsize=5.0)
     a.set_yticks([])
     a.set_ylim(0, 1.3 * max(state["mixed_weights"]))
     a.text(0.99, 0.96, "weights $w_{r,k}$\nmixed by $\\phi_{r,t}$", transform=a.transAxes, ha="right", va="top",
-           fontsize=4.9, color=MUTED)
+           fontsize=5.4, color=MUTED)
     text(X[0] + WD[0] / 2, 7.6, f"exponential weights + fixed share\n→ base margin $\\tilde{{q}}_t$ = "
-                                f"{state['base_margin']:.2f} GW", size=5.2)
+                                f"{state['base_margin']:.2f} GW", size=5.6)
 
     # ---- 5: the real rule-wise corrections
     c = np.array(state["rule_corrections"]).reshape(3, 3)
@@ -174,9 +176,9 @@ def architecture(path, state, frame):
         for j in range(3):
             ax.add_patch(Rectangle((x0 + cw * j, y0 + ch * i), cw, ch, fc=cmap(0.5 + 0.5 * c[i, j] / top), ec="white",
                                    lw=0.9, zorder=2))
-            text(x0 + cw * (j + 0.5), y0 + ch * (i + 0.5), f"{c[i, j]:+.1f}".replace("-", "−"), size=4.9, zorder=3)
-    text(x0 + 1.5 * cw, y0 - 1.6, "corrections $c_r$ (GW)", size=4.9, color=MUTED)
-    text(X[1] + 30.6, 21.0, "clip $\\tilde{q}_t$ to $\\pm M$,\nthen add", size=5.4)
+            text(x0 + cw * (j + 0.5), y0 + ch * (i + 0.5), f"{c[i, j]:+.1f}".replace("-", "−"), size=5.4, zorder=3)
+    text(x0 + 1.5 * cw, y0 - 1.6, "corrections $c_r$ (GW)", size=5.4, color=MUTED)
+    text(X[1] + 30.6, 21.0, "clip $\\tilde{q}_t$ to $\\pm M$,\nthen add", size=5.7)
     text(X[1] + 30.6, 15.6, "$\\Sigma_r\\, \\phi_{r,t} c_r$\n" + f"= {state['correction']:.2f} GW".replace("-", "−"), size=5.6)
     text(X[1] + 30.6, 9.0, f"$q_t$ = {state['margin_up']:.2f} GW", size=6.0, fontweight="bold")
 
@@ -190,7 +192,7 @@ def architecture(path, state, frame):
     a.set_xticks([0.5, 2.5, 4.5, 6.5], ["Mon", "Wed", "Fri", "Sun"])
     a.set_yticks([70, 90])
     text(X[2] + WD[2] / 2, 7.6, f"orange hour: {lo:.1f}–{hi:.1f} GW\nobserved {state['observed']:.1f} GW: covered",
-         size=5.2)
+         size=5.6)
 
     # ---- flow and delayed feedback
     mid_top, mid_bot = TOP + HT / 2, BOT + HB / 2
@@ -204,7 +206,7 @@ def architecture(path, state, frame):
     for i in (0, 1):
         arrow([(X[i] + 18, low), (X[i] + 18, BOT)], color=ORANGE, ls="--")
     text(X[1] + 20.7, 1.0, "delayed feedback: $y_t$ arrives $h$ hours later and updates experts, weights and "
-                           "corrections", size=5.2, color=ORANGE)
+                           "corrections", size=5.6, color=ORANGE)
     fig.savefig(path)
     plt.close(fig)
 
@@ -212,41 +214,41 @@ def architecture(path, state, frame):
 def results(path, us_changes, site_names, score, large):
     """us_changes: {label: per-series % change}; score and large: (without weather, with weather) per site."""
     plt.rcParams.update(STYLE)
-    fig = plt.figure(figsize=(W / 25.4, 36 / 25.4))
-    a = fig.add_axes((0.135, 0.235, 0.30, 0.67))
-    b = fig.add_axes((0.515, 0.235, 0.215, 0.67))
-    c = fig.add_axes((0.765, 0.235, 0.215, 0.67))
+    fig = plt.figure(figsize=(W / 25.4, 39.5 / 25.4))
+    a = fig.add_axes((0.14, 0.31, 0.30, 0.615))
+    b = fig.add_axes((0.515, 0.31, 0.215, 0.615))
+    c = fig.add_axes((0.765, 0.31, 0.215, 0.615))
     rng = np.random.default_rng(0)
     for i, (label, d) in enumerate(us_changes.items()):
         d = np.asarray(d)
         a.plot(d, i + rng.uniform(-0.22, 0.22, len(d)), "o", ms=2, color=BLUE, alpha=0.45, mew=0)
         a.plot([np.median(d)] * 2, [i - 0.32, i + 0.32], color=INK, lw=1.4)
     a.axvline(0, color=ORANGE, lw=0.8, ls="--")
-    a.set_yticks(range(len(us_changes)), list(us_changes), fontsize=5.6)
+    a.set_yticks(range(len(us_changes)), list(us_changes), fontsize=5.9)
     a.set_ylim(len(us_changes) - 0.5, -0.5)
-    a.set_xlabel("score change per series (%)\nleft of 0: self-tuning is better", fontsize=5.4, labelpad=1)
+    a.set_xlabel("score change per series (%)\nleft of 0: self-tuning is better", fontsize=5.8, labelpad=1)
     a.set_title("(a) US 2023, 92 series", fontsize=6.3, pad=2.5)
     y = np.arange(len(site_names))
-    for ax, (without, with_), title, label in ((b, score, "(b) Australia: score", "day-ahead interval score"),
-                                               (c, large, "(c) Large changes", "coverage (%), target 90")):
+    for ax, (without, with_), title, label in ((b, score, "(b) Australia: score", "day-ahead score\n(lower is better)"),
+                                               (c, large, "(c) Large changes", "coverage (%),\ntarget 90")):
         without, with_ = np.asarray(without), np.asarray(with_)
         ax.hlines(y, np.minimum(without, with_), np.maximum(without, with_), color=GRID, lw=1.4)
         ax.plot(without, y, "o", ms=3, color=ORANGE, mew=0, label="without weather forecast")
         ax.plot(with_, y, "s", ms=3, color=BLUE, mew=0, label="with weather forecast")
         ax.set_title(title, fontsize=6.3, pad=2.5)
-        ax.set_xlabel(label, fontsize=5.4, labelpad=1)
+        ax.set_xlabel(label, fontsize=5.8, labelpad=1)
         ax.set_ylim(len(y) - 0.5, -0.5)
     c.axvline(90, color=INK, lw=0.7, ls=":")
     c.set_xlim(58, 93)
-    b.set_yticks(y, site_names, fontsize=4.8)
+    b.set_yticks(y, site_names, fontsize=5.2)
     c.set_yticks(y, [""] * len(y))
     for ax in (a, b, c):
-        ax.tick_params(length=0, labelsize=5.4, pad=1.5)
+        ax.tick_params(length=0, labelsize=5.7, pad=1.5)
         ax.grid(axis="x", color=GRID, lw=0.5)
         ax.set_axisbelow(True)
         ax.spines[["top", "right", "left"]].set_visible(False)
     handles, labels = b.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower right", ncol=2, frameon=False, fontsize=5.4, bbox_to_anchor=(1.0, -0.02),
+    fig.legend(handles, labels, loc="lower right", ncol=2, frameon=False, fontsize=5.8, bbox_to_anchor=(1.0, -0.02),
                handletextpad=0.2, columnspacing=1.0)
     fig.savefig(path)
     plt.close(fig)
@@ -255,10 +257,10 @@ def results(path, us_changes, site_names, score, large):
 def week(path, frame, year):
     """One week of day-ahead intervals: the full method (blue) against split conformal's fixed margins (dashed)."""
     plt.rcParams.update(STYLE)
-    fig = plt.figure(figsize=(W / 25.4, 30 / 25.4))
+    fig = plt.figure(figsize=(W / 25.4, 34.5 / 25.4))
     names = (("load", "(a) Load, PJM grid"), ("solar", "(b) Solar, California"), ("wind", "(c) Wind, Texas"))
     for i, (kind, title) in enumerate(names):
-        ax = fig.add_axes((0.045 + 0.327 * i, 0.2, 0.29, 0.6))
+        ax = fig.add_axes((0.045 + 0.327 * i, 0.19, 0.29, 0.53))
         d = frame[frame.kind == kind]
         x = np.arange(len(d)) / 24
         band = ax.fill_between(x, d.v3_lo / 1000, d.v3_hi / 1000, color=BLUE, alpha=0.3, lw=0)
@@ -270,18 +272,19 @@ def week(path, frame, year):
         low = 40 if kind == "load" else 0
         ax.set_ylim(low, {"load": 120, "solar": 15, "wind": 36}[kind])
         ax.set_yticks({"load": (40, 60, 80, 100), "solar": (0, 5, 10), "wind": (0, 10, 20, 30)}[kind])
-        ax.tick_params(length=0, labelsize=5.4, pad=1.2)
+        ax.tick_params(length=0, labelsize=5.7, pad=1.2)
         ax.grid(axis="y", color=GRID, lw=0.5)
         ax.set_axisbelow(True)
         ax.spines[["top", "right", "left"]].set_visible(False)
-        ax.set_title(title, fontsize=6.3, pad=2.5)
+        ax.set_title(title, fontsize=6.6, pad=18)
         ours, base = (round(year[kind][m]["coverage"] * 100) for m in ("v3", "SCP"))
-        ax.text(0.5, 0.99, f"covered in 2023: {ours} % (fixed: {base} %)", transform=ax.transAxes, ha="center",
-                va="top", fontsize=4.9, color=MUTED)
+        gain = (year[kind]["v3"]["winkler"] / year[kind]["SCP"]["winkler"] - 1) * 100
+        ax.text(0.5, 1.02, f"2023 coverage {ours} % (fixed: {base} %)\nscore {abs(gain):.0f} % lower than fixed", transform=ax.transAxes,
+                ha="center", va="bottom", fontsize=5.5, color=MUTED, linespacing=1.25)
         if i == 0:
-            ax.text(0, 1.04, "GW", transform=ax.transAxes, fontsize=5.2, color=MUTED, ha="right")
+            ax.text(-0.02, 1.02, "GW", transform=ax.transAxes, fontsize=5.5, color=MUTED, ha="right", va="bottom")
     fig.legend([obs, band, fixed], ["observed", "90 % interval, full method", "90 % interval, fixed margins (split conformal)"],
-               loc="lower center", ncol=3, frameon=False, fontsize=5.4, bbox_to_anchor=(0.5, -0.03),
+               loc="lower center", ncol=3, frameon=False, fontsize=5.8, bbox_to_anchor=(0.5, -0.03),
                handletextpad=0.4, columnspacing=1.4, handlelength=1.8)
     fig.savefig(path)
     plt.close(fig)

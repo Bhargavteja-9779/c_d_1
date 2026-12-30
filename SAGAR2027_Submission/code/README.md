@@ -34,6 +34,7 @@ python experiments/v3_external.py us  # US balancing authorities (about 17 min)
 python experiments/v3_analysis.py     # primary tests, reserve quantities, figures
 python experiments/v3_ridge.py        # post-hoc: ridge base forecaster on the US series
 python experiments/v3_timing.py
+python experiments/v3_persistence.py  # post-hoc: US base forecaster against persistence
 python experiments/v3_example.py      # example week shown in Fig. 1 of the six-page paper
 python experiments/v3_example_state.py # internal values drawn inside Fig. 2 (checked against Fig. 1)
 python scripts/build_manuscript_v3.py # needs results of all three studies
