@@ -48,7 +48,7 @@ def v2_intervals(d, method, cfg, params, end):
             phi, _ = inputs(d, True, False)
             q = A2.betting_tracker(s, a, start, h, cut(phi))
         else:
-            rules, linear, local = AGG[method]
+            rules, linear, local = AGG["TSK-agg" if method == "TSK-avg" else method]
             phi, x = inputs(d, rules, linear)
             q = A2.agg_tracker(s, a, start, h, cut(phi), cut(x), params["beta"], params["share"], local)
         qs.append(q)

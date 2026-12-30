@@ -43,6 +43,11 @@ class TestAdaptive(unittest.TestCase):
         q1 = A2.imbalance_tracker(s, A, START, H, mu, np.ones((N, 1)), 0.05, 0.0, 0.02)
         np.testing.assert_allclose(q1[START:], C.fuzzy_tracker(s, A, START, H, 0.05, mu)[START:])
 
+    def test_interleaved_betting_stays_bounded_under_delay(self):
+        s, _, mu = toy(4)
+        q = A2.betting_tracker(s, A, START, 24, mu)
+        self.assertLess(np.abs(q[START:]).max(), 10 * np.nanmax(np.abs(s)))
+
     def test_first_order_bound(self):
         """Proposition 1 with rule inputs x: membership-weighted miscoverage stays within the bound."""
         for seed in range(3):

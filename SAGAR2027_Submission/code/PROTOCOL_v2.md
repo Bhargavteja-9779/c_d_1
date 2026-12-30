@@ -25,3 +25,11 @@ Primary comparisons (two-sided Wilcoxon signed-rank over series, Holm over the t
 The v2 method is called an improvement only if it is better on all three (median < 0 and Holm p < 0.05).
 Everything else (linear baselines, ablations, 2020, coverage gaps, stress tests) is secondary.
 Results are reported whatever the outcome.
+
+## Amendment 1 (after the first development run, before any confirmation series was evaluated)
+1. The betting baseline diverged at h = 24 (2018 scores many orders of magnitude above the other methods)
+   because betting assumes immediate feedback. It is replaced by the standard delayed-feedback reduction:
+   h interleaved copies. The pooled version's development results are kept as "Betting-pooled".
+2. The best aggregation settings (beta = 0.2, share = 0.001) were the smallest tried. The grid is extended with
+   (beta, share) = (0, 0.001), (0.05, 0.001), (0.2, 0.0001), (0.05, 0.0001). beta = 0 is a plain average of the
+   experts and is also carried to confirmation as the ablation "TSK-avg".

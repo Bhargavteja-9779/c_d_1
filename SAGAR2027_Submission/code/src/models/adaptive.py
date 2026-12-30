@@ -78,11 +78,15 @@ def imbalance_tracker(s, a, start, h, phi, x, eta0, kappa, lam, cap=10.0):
     return _online(n, start, h, lambda t: float(phi[t] @ (theta @ x[t])), observe)
 
 
-def betting_tracker(s, a, start, h, phi, nodes=801):
+def betting_tracker(s, a, start, h, phi, nodes=801, interleave=True):
     """Parameter-free group-conditional tracker by universal-portfolio betting, after Bharti et al. (2026).
 
     Our adaptation (not their code): groups are an intercept plus the fuzzy rules, the radius is offset by the
-    initialisation quantile and scaled by the initialisation s.d., and feedback is delayed."""
+    initialisation quantile and scaled by the initialisation s.d.
+
+    Delayed feedback: betting assumes each outcome arrives before the next bet. With interleave=True, h
+    independent copies each handle every h-th hour, so each copy sees its own feedback immediately.
+    interleave=False keeps one pooled copy, which can diverge when h > 1."""
     n = len(s)
     c = np.hstack([np.ones((n, 1)), phi])
     J = c.shape[1]
@@ -90,15 +94,16 @@ def betting_tracker(s, a, start, h, phi, nodes=801):
     init, sd = _setup(s, a, start, x)
     lam = 0.5 * (1 + np.cos((2 * np.arange(1, nodes + 1) - 1) * np.pi / (2 * nodes)))  # Jeffreys prior nodes
     bet = (lam - a) / (a * (1 - a))
-    logW = np.zeros((J, nodes))
+    copies = h if interleave else 1
+    logW = np.zeros((copies, J, nodes))
 
-    def theta():
-        return (np.exp(np.minimum(logW, 60)) @ bet) / (nodes * J)
+    def theta(k):
+        return (np.exp(np.minimum(logW[k], 60)) @ bet) / (nodes * J)
 
     def observe(i, q):
         if i < start or np.isnan(s[i]):
             return
         g = float(s[i] > q[i]) - a
-        logW[:] += np.log1p(np.maximum(np.outer(c[i], bet * g), -1 + 1e-12))
+        logW[i % copies] += np.log1p(np.maximum(np.outer(c[i], bet * g), -1 + 1e-12))
 
-    return _online(n, start, h, lambda t: float(init[0] + sd * (theta() @ c[t])), observe)
+    return _online(n, start, h, lambda t: float(init[0] + sd * (theta(t % copies) @ c[t])), observe)

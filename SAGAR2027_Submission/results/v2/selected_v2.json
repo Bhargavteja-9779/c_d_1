@@ -1,0 +1,76 @@
+{
+ "proposed": "TSK-agg",
+ "params": {
+  "AggFuzz": {
+   "beta": 1.0,
+   "share": 0.01
+  },
+  "AggLin": {
+   "beta": 0.05,
+   "share": 0.0001
+  },
+  "AggQT": {
+   "beta": 0.2,
+   "share": 0.001
+  },
+  "Betting": {},
+  "TSK-agg": {
+   "beta": 0.2,
+   "share": 0.001
+  },
+  "TSK-agg-global": {
+   "beta": 0.05,
+   "share": 0.0001
+  },
+  "TSK-fixed": {
+   "eta": 0.05
+  },
+  "TSK-imbalance": {
+   "eta0": 0.02,
+   "kappa": 0.25,
+   "lam": 0.005
+  }
+ },
+ "development": {
+  "AggFuzz": {
+   "clean": 0.9767764744002979,
+   "doubled": 0.9806520836121774,
+   "objective": 0.9787142790062376
+  },
+  "AggLin": {
+   "clean": 0.9732426896609674,
+   "doubled": 0.9613160920511257,
+   "objective": 0.9672793908560465
+  },
+  "AggQT": {
+   "clean": 1.0486818113167253,
+   "doubled": 1.040025871483387,
+   "objective": 1.0443538414000562
+  },
+  "Betting": {
+   "clean": 0.9982980283619997,
+   "doubled": 1.0054356284429347,
+   "objective": 1.0018668284024672
+  },
+  "TSK-agg": {
+   "clean": 0.9706206957484299,
+   "doubled": 0.9636719337892486,
+   "objective": 0.9671463147688393
+  },
+  "TSK-agg-global": {
+   "clean": 0.9725307584460406,
+   "doubled": 0.9651701994204624,
+   "objective": 0.9688504789332515
+  },
+  "TSK-fixed": {
+   "clean": 1.0003883172318562,
+   "doubled": 0.9869542172388275,
+   "objective": 0.9936712672353418
+  },
+  "TSK-imbalance": {
+   "clean": 0.9977154490656693,
+   "doubled": 0.9904417105859219,
+   "objective": 0.9940785798257956
+  }
+ }
+}
