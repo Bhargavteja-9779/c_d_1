@@ -82,6 +82,17 @@ assert UD.winkler[PR] > UD.winkler[ST]
 assert U.ramp_coverage[PR] < U.ramp_coverage[ST] and solar_med[ST] < 0 < wind_med_st
 assert sec("FuzzCal", "gap_hm")["median"] < 0 and sec(ST, "gap_hm")["median"] < 0
 
+dg = gef[(gef.h == 24) & (gef.period == "test")].groupby(["method", "weather", "series"]).ramp_coverage.mean()
+RAMP_GAIN = {m: float(np.median(dg.loc[(m, 1)] - dg.loc[(m, 0)]) * 100)
+             for m in ("ACI", "QT", "FuzzCal", "Betting", ST, PR)}
+RAMP_VS = {w: (float(np.median(dg.loc[(PR, w)] - dg.loc[(ST, w)]) * 100), int((dg.loc[(PR, w)] < dg.loc[(ST, w)]).sum()))
+           for w in (0, 1)}
+al_us, al_us_later = med(us, ST, "AggLin"), med(us, ST, "AggLin", period="later")
+gap_sf = us[us.period == "test"].groupby(["method", "series"]).gap_regime.mean()
+EVEN_ST = int((gap_sf[ST] < gap_sf["FuzzCal"]).sum())
+EVEN_PR = int((gap_sf[PR] < gap_sf["FuzzCal"]).sum())
+assert al_us[0] < 0 and al_us[3] < 0.05 and RAMP_VS[0][0] < 0 and RAMP_VS[1][0] < 0 and U.gap_regime[ST] > U.gap_regime["FuzzCal"]
+
 # ------------------------------------------------------------------ tables
 design_rows = [["Development (design only)", f"{v2.N_DEV} Europe, later {SEL['n_series']}", "to 2018", "–"],
                ["Europe, unused series", f"{N_EU}", "2019; 2020", "self-tuning calibrator"],
@@ -189,6 +200,7 @@ g_fz = med(gef[gef.weather == 1], PR, "FuzzCal")
 g_bt = med(gef[gef.weather == 1], PR, "Betting")
 hm_st = sec(ST, "gap_hm")
 cost_vs_inputs = med(us, PR, "v3-inputs-only")[0]
+assert cost_vs_inputs > 0
 
 body = f"""---
 title: "Self-Tuning Takagi–Sugeno Calibration of Load, Wind and Solar Prediction Intervals: Pre-Specified Tests on European, US and Australian Data"
@@ -201,15 +213,17 @@ Online calibrators turn a point forecast into a prediction interval, but usually
 and ignore operating conditions. We study a first-order Takagi–Sugeno fuzzy calibrator whose rules learn online which
 step size to trust, and add a fuzzy correction layer that gives the final interval a long-run rule-wise coverage
 property. Design choices used European data up to 2018; success criteria were committed before each test. On
-{N_US} US load, wind and solar series (2023), the self-tuning calibrator lowered the median interval score by
-{abs(r1['median']):.1f} % against a fixed-step fuzzy calibrator, {abs(r2['median']):.1f} % against an aggregated
-single threshold and {abs(r3['median']):.1f} % against parameter-free betting, replicating a test on {N_EU} unused
-European series. The correction layer with two change-rate inputs made coverage more even across conditions, but
-improved the score only slightly and inconsistently ({abs(n1['median']):.1f} %, not seen with a ridge forecaster). On {N_AU} Australian sites, adding
-weather forecasts mattered far more than any calibrator: it lowered the day-ahead score by
-{abs(wx['winkler']['median']):.0f} % and raised coverage during large changes by
-{wx['ramp_coverage']['median']:.0f} points. The fuzzy partition contributes less than self-tuning, and the coverage
-property is asymptotic.
+{N_US} US load, wind and solar series (2023), the self-tuning calibrator lowered the interval score by a median
+{abs(r1['median']):.1f} % per series against a fixed-step fuzzy calibrator, {abs(r2['median']):.1f} % against an
+aggregated single threshold and {abs(r3['median']):.1f} % against parameter-free betting, replicating a test on
+{N_EU} unused European series. It made coverage less even across conditions than the fixed-step calibrator. A
+correction layer repaired this at a cost of about {cost_vs_inputs:.0f} % in score, and two change-rate inputs
+improved the score; together they improved on self-tuning only slightly ({abs(n1['median']):.1f} %, not seen with a
+ridge forecaster). On {N_AU} Australian sites, adding weather forecasts mattered far more than the choice of
+calibrator: with the proposed method it lowered the day-ahead score by {abs(wx['winkler']['median']):.0f} %, and it
+raised coverage during large changes by {min(RAMP_GAIN.values()):.0f} to {max(RAMP_GAIN.values()):.0f} points
+depending on the online calibrator. The proposed method covered large changes less well there than self-tuning
+alone. The fuzzy partition contributes much less than self-tuning, and the coverage property is asymptotic.
 
 **Keywords:** probabilistic forecasting; conformal prediction; Takagi–Sugeno fuzzy system; online learning;
 renewable energy; smart grid; reserve.
@@ -303,7 +317,7 @@ crossed bounds replaced by their midpoint and bounds floored at zero.
 
 ## 3.5 Coverage property
 
-**Proposition 1.** If $\\left| s_i \\right| \\le B$ and $\\eta = \\eta_c \\sigma_0 > 0$, then after $T$ delayed updates, for every rule
+**Proposition 1.** If $\\left| s_i \\right| \\le B$ and $\\eta = \\eta_c > 0$, then after $T$ delayed updates, for every rule
 $r$ and whatever produced $\\tilde q$,
 
 $$\\left| \\sum_{{i=1}}^{{T}} \\phi_{{i,r}}\\,(e_i - a) \\right| \\le
@@ -339,16 +353,24 @@ calendar terms and, only where stated, weather forecasts.
 European series. The change inputs and correction step were chosen on {SEL['n_series']} European series up to 2018,
 by score (inputs) and then by the smallest regime gap among steps costing at most 1 % in score (on 2018 data the
 chosen step reduced the gap from {pct(dev_nocorr.gap_regime, 2)} to {pct(dev_sel.gap_regime, 2)} points). Protocols
-were committed to a public repository before each test. This is a time-stamped record, not registration with an
+were committed to a public repository before each test; the evaluation scripts of the last study were committed with
+its results. This is a time-stamped record, not registration with an
 independent registry. Two changes were made after a protocol was written: before the European test, the betting
 baseline, which diverged under delay, was given interleaved copies and a tuning grid was widened; and after the
 Australian results, a code audit found that two months of solar were not being scored, which was fixed and rerun
 (the weather effect changed from −29.4 % to {wx['winkler']['median']:+.1f} %).
 
+For the final method, the US tests were Holm-corrected over five comparisons: the three replications of self-tuning,
+and score and regime gap against the self-tuning calibrator. “More even” required a significantly lower regime gap
+with a median score change of at most +1 %; “more accurate” also required a significantly lower score. The weather
+test compared score and ramp coverage at h = 24, Holm-corrected over two.
+
 **Baselines.** Split conformal prediction, a context-kernel variant, ACI [4], the quantile tracker [5], a linear
-tracker [18], a fixed-step zero-order fuzzy calibrator, which is GCACI [32] with fuzzy memberships as groups, and two
+tracker [18], a self-tuned linear calibrator without rules (aggregated linear), a fixed-step zero-order fuzzy calibrator, which is GCACI [32] with fuzzy memberships as groups, and two
 adaptations of our own: an aggregated single-threshold tracker (after [26]) and parameter-free betting (after [29])
-with interleaved copies.
+with interleaved copies. Their step sizes and weighting constants were carried over from the European development
+data; nothing was retuned on US or Australian data. The base forecaster uses one random seed in the US and
+Australian tests and five in the European one.
 
 **Metrics.** Coverage, width and the Winkler score $W_\\alpha = (u-l) + \\frac{{2}}{{\\alpha}}\\max(l-y,0) +
 \\frac{{2}}{{\\alpha}}\\max(y-u,0)$. The *regime gap* is the weighted absolute deviation from 90 % coverage over nine
@@ -372,8 +394,10 @@ ones (Table 2), and the pattern persists in the later periods.
 {eu_abl}
 
 On the European series, learned aggregation of step sizes and linear consequents account for the gain. A self-tuned
-linear calibrator without rules is statistically indistinguishable from the fuzzy one (median
-{al['median_rel_percent']:+.2f} %), and per-rule weighting adds nothing over shared weights.
+linear calibrator without rules is not distinguishable from the fuzzy one by the series-level test there (median
+{al['median_rel_percent']:+.2f} %), and per-rule weighting adds nothing over shared weights. On the US series the
+fuzzy version is slightly but significantly better: {al_us[0]:+.2f} % in 2023 ({al_us[1]} of {N_US} series) and
+{al_us_later[0]:+.2f} % in 2024 ({al_us_later[1]}).
 
 ## 5.3 Correction layer and change inputs (RQ3)
 
@@ -384,7 +408,10 @@ linear calibrator without rules is statistically indistinguishable from the fuzz
 The proposed method met its criterion for evenness: against the self-tuning calibrator the regime gap fell from
 {pct(U.gap_regime[ST], 2)} to {pct(U.gap_regime[PR], 2)} points (lower on {n2['wins']} of {N_US} series). The
 independent hour–month gap also fell, from {pct(U.gap_hm[ST], 2)} to {pct(U.gap_hm[PR], 2)} points
-({hm_st['wins']} series). The score criterion was met formally, median {n1['median']:+.2f} % (p = {n1['p']:.2f}), but
+({hm_st['wins']} series). This largely repairs a weakness of self-tuning, whose regime gap ({pct(U.gap_regime[ST], 2)}
+points) is well above that of the fixed-step fuzzy calibrator ({pct(U.gap_regime['FuzzCal'], 2)}; self-tuning is more
+even on only {EVEN_ST} series). Compared with the fixed-step calibrator, the proposed method's regime gap is only a
+little lower ({pct(U.gap_regime[PR], 2)} points, {EVEN_PR} series). The score criterion was met formally, median {n1['median']:+.2f} % (p = {n1['p']:.2f}), but
 the improvement is weak: it holds on only {n1['wins']} series and its 95 % interval
 [{n1['ci95'][0]:+.1f}, {n1['ci95'][1]:+.1f}] includes zero. It comes from solar ({solar_med[ST]:+.1f} %), while wind is
 slightly worse ({wind_med_st:+.1f} %) and load unchanged ({load_med_st:+.1f} %).
@@ -406,13 +433,19 @@ calibrators: with weather inputs the proposed method is {abs(g_bt[0]):.1f} % bet
 sites) but not different from the fixed-step fuzzy calibrator ({g_fz[0]:+.1f} %, {g_fz[1]}/{N_AU}) or the self-tuning
 one ({g_st[0]:+.1f} %, {g_st[1]}/{N_AU}).
 
+The proposed method is not the best choice during large changes. Day-ahead, it covers them less well than the
+self-tuning calibrator at {RAMP_VS[0][1]} of {N_AU} sites without weather inputs (median {RAMP_VS[0][0]:+.1f} points)
+and at {RAMP_VS[1][1]} with them ({RAMP_VS[1][0]:+.1f}). This is one reason its weather gain in ramp coverage
+({RAMP_GAIN[PR]:.1f} points) exceeds that of self-tuning ({RAMP_GAIN[ST]:.1f}), the fixed-step calibrator
+({RAMP_GAIN['FuzzCal']:.1f}), ACI ({RAMP_GAIN['ACI']:.1f}) and betting ({RAMP_GAIN['Betting']:.1f}).
+
 ## 5.5 Shift, large changes and base forecaster (RQ4)
 
 In 2024 the proposed method keeps {pct(UL.coverage[PR])} % coverage while split CP falls to
 {pct(UL.coverage['SCP'])} %. When forecast errors are doubled from July 2023, it covers {pct(UD.coverage[PR])} %,
 close to the self-tuning calibrator ({pct(UD.coverage[ST])} %) and below ACI ({pct(UD.coverage['ACI'])} %), and its
-score is worse than the self-tuning calibrator's ({f(UD.winkler[PR], 3)} against {f(UD.winkler[ST], 3)}): the
-correction layer adds lag after an abrupt change. During large changes no calibrator exceeds
+score is worse than the self-tuning calibrator's ({f(UD.winkler[PR], 3)} against {f(UD.winkler[ST], 3)}). The added
+inputs and correction layer together do worse after this abrupt change; we did not separate their effects. During large changes no calibrator exceeds
 {pct(U.ramp_coverage.drop('SCP').max())} % on the US data.
 
 {table_ridge}
@@ -444,14 +477,16 @@ negligible for hourly operation.
 
 # 6. Discussion and Limitations
 
-**RQ1:** yes; self-tuning improved the score on both unused collections. **RQ2:** aggregation of step sizes and linear
-consequents matter; the fuzzy partition matters little for the score. **RQ3:** the correction layer gives more even
-coverage, including on groups it does not use, at a cost in score. **RQ4:** weather information is far more valuable
-than any change to the calibrator, and abrupt changes remain the weak point.
+**RQ1:** yes for the score; self-tuning improved it on both unused collections, but made coverage less even across
+regimes than a fixed-step fuzzy calibrator. **RQ2:** aggregation of step sizes and linear consequents matter most;
+the fuzzy partition adds little to the score. **RQ3:** the correction layer restores even coverage, including on
+groups it does not use, at a cost in score. **RQ4:** weather information is far more valuable than any change to the
+calibrator, and abrupt changes remain the weak point.
 
 For practice: invest first in weather inputs; use self-tuning to avoid choosing a step size; add the correction layer
-where even coverage across operating conditions matters more than average width; and use a self-tuned linear
-calibrator if readable rules are not needed.
+where even coverage matters more than average score, noting that a fixed-step fuzzy calibrator is nearly as even and
+much cheaper to run; prefer self-tuning without the added inputs and layer where coverage of large day-ahead changes
+matters; and treat a self-tuned linear calibrator as a close, simpler alternative.
 
 Limitations: (i) the coverage property is asymptotic and known; (ii) the gains of the correction stage are small for
 the score; (iii) the US test uses no weather data, its base forecaster is weak for solar, and EIA's adjusted values
@@ -500,8 +535,7 @@ def cover_letter(path):
         f"own step size online under feedback delay. On {N_US} US load, wind and solar series that played no part in "
         "its design, it improved the interval score over three pre-specified alternatives (median "
         f"{abs(r1['median']):.1f} to {abs(r2['median']):.1f} %). A correction layer made coverage more even across "
-        "conditions, though it improved the score very little, and weather forecasts mattered much more than the "
-        "choice of calibrator. The paper states these limits openly. The work fits the conference theme of soft "
+        "conditions at some cost in score, and weather forecasts mattered much more than the choice of calibrator. The paper states these limits openly. The work fits the conference theme of soft "
         "computing applications in smart grids and renewable energy.",
         "[Authors to confirm before sending:] The work is original, is not under consideration elsewhere, and all "
         "authors approve the submission. Use of an AI assistant is declared in the manuscript.",
