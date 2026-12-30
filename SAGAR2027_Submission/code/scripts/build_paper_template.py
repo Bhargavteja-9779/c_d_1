@@ -166,7 +166,7 @@ def content():
         "Grid planning needs honest error bands around load, wind and solar forecasts. A band calibrated once goes "
         f"stale: aimed at 90 % of hours, it covered {F['scp_us']:.0f} % on US data ({F['scp_nosolar']:.0f} % without "
         "solar). We study a Takagi–Sugeno fuzzy calibrator that sets its step size online by weighting eight "
-        f"candidates, with an optional correction layer. On {N_US} unseen US series this self-tuning calibrator had a "
+        f"candidates, with an optional correction layer; it wraps a point forecaster without retraining it. On {N_US} unseen US series this self-tuning calibrator had a "
         "lower (better) interval score than fixed-step fuzzy, aggregated-tracker and betting calibrators, by a median "
         f"{abs(r1['median']):.1f}, {abs(r2['median']):.1f} and {abs(r3['median']):.1f} %; hour-ahead it beat all three "
         "on every series (post hoc). Its coverage was less even across operating conditions than the "
@@ -299,7 +299,8 @@ def content():
                          "full method at solar (S) and wind (W) sites in Australia.")
     add("heading1", "Discussion and Conclusion")
     add("p1a", "On unseen data, self-tuning had lower median scores than three rival calibrators, with no hand-set "
-               f"step size (about {v3.timing['TSK-agg']:.0f} µs per interval). For day-ahead use, get weather "
+               f"step size (about {v3.timing['TSK-agg']:.0f} µs per interval). It can wrap a forecaster already in service, "
+               "using only its forecasts and the observed values. For day-ahead use, get weather "
                "information first. Prefer the full method hour-ahead or for even "
                "coverage, but self-tuning where large day-ahead changes matter. Large changes stay under-covered, so "
                "these intervals should not be the only safeguard during ramps.")
