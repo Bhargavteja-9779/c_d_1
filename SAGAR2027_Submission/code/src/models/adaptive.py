@@ -107,3 +107,23 @@ def betting_tracker(s, a, start, h, phi, nodes=801, interleave=True):
         logW[i % copies] += np.log1p(np.maximum(np.outer(c[i], bet * g), -1 + 1e-12))
 
     return _online(n, start, h, lambda t: float(init[0] + sd * (theta(t % copies) @ c[t])), observe)
+
+
+def corrected_tracker(s, a, start, h, phi, q_base, eta, bound):
+    """Fuzzy correction layer (v3): q = clip(q_base) + sum_r phi_r c_r, with c learned by pinball-gradient steps.
+
+    q_base is any causal offset sequence. Clipping it to [-bound, bound] makes the remaining score
+    s - q_base bounded, so the rule-wise long-run coverage statement holds for the FINAL offset whatever
+    produced q_base. eta = 0 returns the clipped base unchanged."""
+    n, R = len(s), phi.shape[1]
+    qb = np.clip(np.nan_to_num(q_base), -bound, bound)
+    step = eta * np.sort(_finite(s, start)).std()
+    c = np.zeros(R)
+
+    def observe(i, q):
+        if i < start or np.isnan(s[i]):
+            return
+        c[:] += step * (float(s[i] > qb[i] + q[i]) - a) * phi[i]
+
+    out = _online(n, start, h, lambda t: float(phi[t] @ c), observe)
+    return qb + out

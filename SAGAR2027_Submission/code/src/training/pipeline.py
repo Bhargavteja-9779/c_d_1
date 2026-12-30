@@ -23,13 +23,15 @@ ABLATIONS = {
 }
 
 
-def prepare(raw, name, h, cfg, seed=0, model="lgbm", quantiles=False):
+def prepare(raw, name, h, cfg, seed=0, model="lgbm", quantiles=False, extra=None):
     """Return a dict of aligned arrays for one (series, horizon) task."""
     sp = cfg["splits"]
     kind = name.split("_")[0]
     raw = raw[(raw.index >= sp["train_start"]) & (raw.index < sp["shift_end"])]
     y, scale = normalise(raw[name], sp)
     X = build_features(y, h)
+    if extra is not None:                      # exogenous forecasts known at issue time (v3 weather inputs)
+        X = X.join(extra)
     idx = y.index
     train = np.asarray(idx < pd.Timestamp(sp["train_end"]))
     pred = base.fit_predict(model, X, y, train, cfg, seed)

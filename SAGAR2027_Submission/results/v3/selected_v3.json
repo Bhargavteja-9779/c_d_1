@@ -1,0 +1,5 @@
+{
+ "inputs": "change_ramp",
+ "eta_c": 0.05,
+ "n_series": 55
+}

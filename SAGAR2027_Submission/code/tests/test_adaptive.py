@@ -48,6 +48,28 @@ class TestAdaptive(unittest.TestCase):
         q = A2.betting_tracker(s, A, START, 24, mu)
         self.assertLess(np.abs(q[START:]).max(), 10 * np.nanmax(np.abs(s)))
 
+    def test_correction_layer(self):
+        """Causal; identity for eta = 0; rule-wise bound holds for the final offset even with a bad base."""
+        for seed in range(3):
+            s, _, mu = toy(seed)
+            s = np.clip(s, -6, 6)
+            rng = np.random.default_rng(seed)
+            base = rng.normal(0, 3, N)                       # arbitrary (useless) base offsets
+            eta, bound, B = 0.05, 4.0, 6.0
+            q = A2.corrected_tracker(s, A, START, H, mu, base, eta, bound)
+            np.testing.assert_allclose(A2.corrected_tracker(s, A, START, H, mu, base, 0.0, bound)[START:],
+                                       np.clip(base, -bound, bound)[START:])
+            s2 = s.copy()
+            s2[2000:] = 6.0
+            q2 = A2.corrected_tracker(s2, A, START, H, mu, base, eta, bound)
+            np.testing.assert_allclose(q[START:2000 + H], q2[START:2000 + H])
+            step = eta * s[:START].std()
+            T = N - START - H
+            bnd = np.sqrt(T * (2 * step * (B + bound) + (2 * H - 1) * step ** 2)) / step
+            err = (s > q).astype(float)
+            lhs = np.abs((mu[START:N - H] * (err[START:N - H] - A)[:, None]).sum(axis=0))
+            self.assertTrue((lhs <= bnd).all())
+
     def test_first_order_bound(self):
         """Proposition 1 with rule inputs x: membership-weighted miscoverage stays within the bound."""
         for seed in range(3):
